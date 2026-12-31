@@ -1,0 +1,3392 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mahjong Ways 2</title>
+    <style>
+        /* --- 1. 基礎設定 (完全沿用原架構) --- */
+        html, body { margin: 0; padding: 0; width: 100%; height: 100vh; height: 100dvh; overflow: hidden; background-color: #000; touch-action: none; position: fixed; }
+        body { background-image: url('background.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat; display: flex; justify-content: center; align-items: center; font-family: 'Arial', sans-serif; user-select: none; -webkit-user-select: none; }
+
+        .stage {
+            position: relative;
+            height: 100vh;
+            height: 100dvh;
+            aspect-ratio: 9/16;
+            max-width: 100vw;
+            max-height: calc(100vw * 16 / 9);
+            background-color: transparent;
+            opacity: 0;
+            transition: opacity 0.5s ease-in;
+            box-shadow: 0 0 18px rgba(0, 0, 0, 0.75);
+        }
+        .stage.loaded { opacity: 1; }
+
+        /* --- 2. 載入過場 --- */
+        #loading-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100dvh; background-color: transparent; z-index: 9999; display: flex; justify-content: center; align-items: center; transition: opacity 0.5s ease-out; }
+        #loading-layer.hidden { opacity: 0; pointer-events: none; }
+        .loading-container {
+            position: relative;
+            height: 100vh;
+            height: 100dvh;
+            aspect-ratio: 9/16;
+            max-width: 100vw;
+            max-height: calc(100vw * 16 / 9);
+            display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+        }
+        .loading-visual { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+        .loading-bottom-ui { position: relative; z-index: 10; width: 70%; margin-bottom: 12%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+        #btn-start-game { margin-top: 3vh; padding: 1.5vh 6vh; font-family: 'Arial Black', sans-serif; font-size: 2.8vh; color: #fff; background: linear-gradient(180deg, #ff4500, #8b0000); border: 2px solid #ffd700; border-radius: 50px; box-shadow: 0 0 20px rgba(255, 69, 0, 0.8), inset 0 0 10px rgba(255, 255, 0, 0.3); cursor: pointer; display: block; animation: pulseBtn 1.5s infinite; }
+        @keyframes pulseBtn { 0% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.05); filter: brightness(1.2); } 100% { transform: scale(1); filter: brightness(1); } }
+
+        #loading-promo-text { position: relative; z-index: 10; width: 85%; margin-bottom: 3vh; text-align: center; opacity: 0; animation: fadeInPromo 1.5s ease-in forwards; }
+        .promo-title { color: #ffffff; font-size: 2.3vh; font-family: 'Arial Black', sans-serif; margin-bottom: 1.5vh; text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 0 2px 0 #000, 2px 0 0 #000, 0 -2px 0 #000, -2px 0 0 #000, 3px 3px 5px rgba(0,0,0,0.9), 0 0 10px rgba(0,0,0,0.8); letter-spacing: 1px; }
+        .promo-item { color: #ffffff; font-size: 1.7vh; font-weight: 900; margin-bottom: 1.2vh; line-height: 1.5; text-align: left; display: inline-block; text-shadow: 1.5px 1.5px 0 #000, -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 0 1.5px 0 #000, 1.5px 0 0 #000, 0 -1.5px 0 #000, -1.5px 0 0 #000, 2px 2px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.8); }
+        @keyframes fadeInPromo { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+
+        /* --- 3. 遊戲內部與特效 --- */
+        .game-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; filter: brightness(1.0); }
+        .free-mode .game-bg { filter: brightness(1.0); }
+
+        /* ★ 已依需求取消 FG 呼吸燈特效 */
+        .fire-effect, .free-mode .fire-effect { display: none !important; opacity: 0 !important; animation: none !important; pointer-events: none; }
+        @keyframes goldPulse {
+            0% { box-shadow: inset 0 0 80px 20px rgba(255, 180, 0, 0.25); background-color: rgba(255, 200, 0, 0.04); }
+            100% { box-shadow: inset 0 0 150px 55px rgba(255, 215, 0, 0.5); background-color: rgba(255, 215, 0, 0.12); }
+        }
+
+        .ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: url('UI.png'); background-size: 100% 100%; background-position: center; background-repeat: no-repeat; z-index: 1; pointer-events: none; }
+        #fg-mask { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.7); z-index: 2500; opacity: 0; pointer-events: none; transition: opacity 0.5s ease-in-out; }
+        #fg-mask.active { opacity: 1; pointer-events: auto; }
+        #coin-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2760; pointer-events: none; }
+
+        /* 連線翻牌噴金幣與閃光專用層（位於盤面正上方、訊息條下方） */
+        #win-vfx-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 450;
+            pointer-events: none;
+        }
+
+        /* ★ 鎖定原本 GUI 按鈕位置與大小 ★ */
+        .phone-button { position: absolute; left: 2%; top: 1.0%; width: 8.5%; cursor: pointer; z-index: 950; transition: transform 0.1s; }
+        .buy-button { position: absolute; left: 2%; top: 8.5%; width: 12.5%; cursor: pointer; z-index: 900; transition: transform 0.1s; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.6)); }
+        .free-mode .buy-button { display: none; }
+
+        /* --- 4. 捲軸與 4-5-5-5-4 麻將盤面系統 (鎖定在原本 reel-viewport 範圍內) --- */
+        .reel-viewport {
+            position: absolute;
+            top: 2.5%;
+            left: 0;
+            width: 100%;
+            height: 68%;           /* ★ 原本 67%，放大約 5% */
+            overflow: hidden;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 內嵌式連消倍數條 (不影響外層 UI.png) */
+        #mw-mul-bar {
+            position: relative;      /* ★ 加上這行 */
+            top: -0.5vh;             /* ★ 加上這行：數字越負越往「上」（例如 -0.5vh ~ -1.2vh，或改用 -6px） */
+            width: 68%;              /* 對應底板中間 4 個綠格的總寬度（可視情況微調 64%~72%） */
+            height: 11%;
+            margin-bottom: 1.5%;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* 強制均分成 4 格 */
+            align-items: center;
+            justify-items: center;
+            background: transparent; /* ★ 移除黑色底 */
+            border: none;            /* ★ 移除預設外框 */
+            box-sizing: border-box;
+            z-index: 30;
+        }
+        .mul-step {
+            font-family: 'Arial Black', sans-serif;
+            font-size: 3.75vh;
+            line-height: 1;
+            white-space: nowrap;
+            color: rgba(255, 255, 255, 0.55);
+            text-shadow: 1px 2px 3px rgba(0, 0, 0, 0.8);
+            padding: 0 0.2vh;
+            border-radius: 8px;
+            transition: all 0.25s ease;
+        }
+        .mul-step.active {
+            color: #fff200;
+            background: transparent;
+            box-shadow: none;
+            transform: scale(1.16);
+            text-shadow: 0 0 10px #ffae00, 0 0 18px #ff6600, 2px 2px 2px #000;
+        }
+        .free-mode .mul-step.active {
+            color: #ffffff;
+            background: transparent;
+            box-shadow: none;
+            text-shadow: 0 0 12px #ff3b00, 0 0 22px #ff0000, 2px 2px 2px #000;
+        }
+
+        .grid-container {
+            position: relative;     /* ★ 提供 #win-overlay 置頂層絕對定位基準 */
+            width: 94%;             /* ★ 原本 96%，放大約 4.2%～5% */
+            height: 87.5%;
+            margin: -8px auto 0 auto; /* ★ 原本 -5px，數字越負越往上移*/
+            display: flex;
+            justify-content: center;
+        }
+        .column {
+            position: relative;
+            width: 19.8%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        /* === 1. 核心規則：左壓右 (由左至右遞減 z-index) === */
+        #col-0 { z-index: 50; }
+        #col-1 { z-index: 40; }
+        #col-2 { z-index: 30; }
+        #col-3 { z-index: 20; }
+        #col-4 { z-index: 10; }
+
+        /* === 2. 放行左右重疊，同時保持上下滾輪裁切與 3D 翻牌透視 === */
+        .grid-container {
+            justify-content: center; /* 改置中排列，方便用負邊距控制咬合程度 */
+        }
+
+        .column {
+            width: 20.0%;            /* 略大於 20%，讓 5 軸牌面緊密相靠 */
+            margin-left: -1.2%;      /* 負值越大，左牌壓住右牌的幅度越明顯 */
+            overflow: visible;       /* 避免左牌邊緣被自身欄位切斷 */
+            clip-path: inset(0% -70% 0% -70%); /* 只裁切上下，允許左右重疊與放大後的胡光暈 */
+            perspective: 600px;      /* ★ 3D 翻牌透視 */
+        }
+
+        .column:first-child {
+            margin-left: 0;
+        }
+
+        /* 外側 4 格軸（第 1、5 軸）上下各裁 10%，避免捲動時露出多餘牌面 */
+        .column[data-rows="4"] {
+            clip-path: inset(10% -70% 10% -70%);
+        }
+
+        /* === 中獎牌暫時置頂層（脫離各軸 z-index / clip-path 堆疊環境，確保所有中獎牌都在未中獎牌上方） === */
+        #win-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 900; /* 高於 #col-0(50) ~ #col-4(10)，仍位於 .reel-viewport(10) 內，不會蓋住 #win-vfx-canvas(450) 與訊息條(600) */
+            pointer-events: none;
+            overflow: visible;
+        }
+        #win-overlay > .symbol {
+            position: absolute;
+            margin: 0;
+            transition: none !important;
+        }
+
+        /* === 「胡」(SCATTER) 雙層置頂層：光輪(840) < 胡牌面(860)，絕對壓過所有壓黑牌、白牌與聽牌框，且光輪不會蓋到相鄰胡牌面 === */
+        #scatter-aura-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 840;
+            pointer-events: none;
+            overflow: visible;
+        }
+        #scatter-tile-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 860;
+            pointer-events: none;
+            overflow: visible;
+        }
+        .sym-scatter.is-lifted-hidden {
+            visibility: hidden !important;
+            opacity: 0 !important;
+        }
+        .scatter-aura-mirror {
+            position: absolute;
+            pointer-events: none;
+            overflow: visible;
+            animation: scatterAuraPulse 0.42s ease-in-out infinite alternate;
+        }
+        .scatter-aura-mirror.with-slam {
+            animation:
+                scatterAuraSlam 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                scatterAuraPulse 0.42s ease-in-out 0.42s infinite alternate;
+        }
+        .scatter-aura-mirror .aura-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            aspect-ratio: 1 / 1;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            opacity: 0.5; /* 維持雙層各 50% 透明度 */
+            background: repeating-conic-gradient(
+                from 0deg,
+                rgba(255, 240, 130, 0.88) 0deg 14deg,
+                rgba(255, 110, 0, 0.42) 14deg 28deg,
+                transparent 28deg 45deg
+            );
+            -webkit-mask-image: radial-gradient(circle closest-side, rgba(0,0,0,1) 46%, rgba(0,0,0,0.82) 66%, rgba(0,0,0,0) 100%);
+            mask-image: radial-gradient(circle closest-side, rgba(0,0,0,1) 46%, rgba(0,0,0,0.82) 66%, rgba(0,0,0,0) 100%);
+            pointer-events: none;
+        }
+        .scatter-aura-mirror .aura-cw {
+            width: 205%;
+            animation: scatterAuraSpinCW 3.2s linear infinite;
+            z-index: 0;
+        }
+        .scatter-aura-mirror .aura-ccw {
+            width: 164%;
+            animation: scatterAuraSpinCCW 3.2s linear infinite;
+            z-index: 1;
+        }
+        .scatter-tile-mirror {
+            position: absolute;
+            background-image: url('SCATTER.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center center;
+            pointer-events: none;
+            animation: scatterHotPulse 0.42s ease-in-out infinite alternate;
+        }
+        .scatter-tile-mirror.with-slam {
+            animation:
+                scatterLandSlam 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                scatterHotPulse 0.42s ease-in-out 0.42s infinite alternate;
+        }
+        @keyframes scatterAuraSlam {
+            0%   { transform: scale(0.75) translateY(-10%); }
+            40%  { transform: scale(1.30) translateY(0%); }
+            72%  { transform: scale(0.95); }
+            100% { transform: scale(1); }
+        }
+        @keyframes scatterAuraPulse {
+            0%   { transform: scale(1.04); }
+            100% { transform: scale(1.18); }
+        }
+
+        .reel-strip {
+            position: absolute; bottom: 0; left: 0; width: 100%;
+            display: flex; flex-direction: column-reverse;
+            will-change: transform;
+            transform: translate3d(0, 0, 0);
+            backface-visibility: hidden;
+            perspective: 1000px;
+            z-index: 5;
+        }
+        .reel-strip.moving { transition: transform 1.6s cubic-bezier(0.45, 0.05, 0.55, 0.95); }
+
+        /* 1. 必改：鎖死原圖長寬比，解除壓扁 */
+        .symbol {
+            width: 100%;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center center;
+            position: relative;
+            z-index: 10;
+            box-sizing: border-box;
+        }
+        .reel-strip .symbol { flex: 1; height: auto; min-height: 0; position: relative; }
+
+        /* 5 軸皆維持統一單格高度 (20%)，外層 4 格軸自動上下置中形成 4-5-5-5-4 交錯感 */
+        .column > .symbol {
+            position: absolute;
+            height: calc(20% + 3px); /* ★ 原本 +3px，數字越大上下越靠攏（例如 +6px、+8px） */
+            left: 0;
+            transition: transform 0.38s cubic-bezier(0.5, 0, 0.2, 1.25);
+        }
+
+        /* 5 格軸 (col 1, 2, 3) */
+        .column[data-rows="5"] > .symbol[data-row="0"] { bottom: 0%; }
+        .column[data-rows="5"] > .symbol[data-row="1"] { bottom: 20%; }
+        .column[data-rows="5"] > .symbol[data-row="2"] { bottom: 40%; }
+        .column[data-rows="5"] > .symbol[data-row="3"] { bottom: 60%; }
+        .column[data-rows="5"] > .symbol[data-row="4"] { bottom: 80%; }
+
+        /* 4 格軸 (col 0, 4) — 單格同高，上下各留 10% 置中 */
+        .column[data-rows="4"] > .symbol[data-row="0"] { bottom: 10%; }
+        .column[data-rows="4"] > .symbol[data-row="1"] { bottom: 30%; }
+        .column[data-rows="4"] > .symbol[data-row="2"] { bottom: 50%; }
+        .column[data-rows="4"] > .symbol[data-row="3"] { bottom: 70%; }
+
+        /* ★ 刪除原本的 .sym-gold::before 黃色遮罩，改為可選的微弱金光（不需要光暈也可以直接整段刪掉） */
+        .sym-gold {
+            filter: drop-shadow(0 0 6px rgba(255, 215, 0, 0.65));
+        }
+
+        .sym-wild { background-image: url('WILD.png'); z-index: 180 !important; filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.9)); }
+        .sym-scatter { background-image: none; z-index: 200 !important; filter: drop-shadow(0 0 10px rgba(255, 80, 0, 0.85)); }
+        .sym-scatter::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: url('SCATTER.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center center;
+            z-index: 2;
+            pointer-events: none;
+        }
+        .sym-scatter.active { animation: wildPop 0.8s ease-in-out infinite alternate; z-index: 800 !important; }
+        @keyframes wildPop { 0% { transform: scale(1); filter: brightness(1); } 100% { transform: scale(1.15); filter: brightness(1.4); } }
+
+        /* === 雙 SCATTER 聽牌 (Anticipation) 實機還原版：金橘火焰光框 + 壓暗焦點 + 連續快轉 === */
+        /* 2 個「胡」尚未停妥前：維持自然轉速（10 格 / 1.15s），不提前加速破梗；開出 2 個胡聽牌後才切 loop-fast */
+        .reel-strip.loop-normal {
+            animation: reelLoopDown 1.15s linear infinite;
+        }
+        /* 出了第 2 個「胡」之後，輪到聽牌期間才切高速 */
+        .reel-strip.loop-fast {
+            animation: reelLoopDown 0.34s linear infinite;
+        }
+        @keyframes reelLoopDown {
+            0%   { transform: translate3d(0, 0%, 0); }
+            100% { transform: translate3d(0, 50%, 0); }
+        }
+
+        .column.is-anticipation {
+            z-index: 120 !important;
+        }
+
+        /* 獨立貼合可見牌面的金紅火焰光柱框（模擬實機：白熱核心＋金橘外焰＋上下高光炫光） */
+        .anticipation-frame {
+            position: absolute;
+            left: 1%;
+            right: 1%;
+            top: 0%;
+            bottom: 0%;
+            z-index: 90;
+            pointer-events: none;
+            border-radius: 10px;
+            border: 3px solid #fff3b0;
+            box-shadow:
+                inset 0 0 18px rgba(255, 235, 130, 0.95),
+                inset 0 0 38px rgba(255, 110, 0, 0.72),
+                0 0 16px rgba(255, 210, 50, 1),
+                0 0 34px rgba(255, 90, 0, 0.9),
+                0 0 52px rgba(255, 40, 0, 0.55);
+            background:
+                linear-gradient(90deg, rgba(255, 165, 0, 0.36) 0%, transparent 18%, transparent 82%, rgba(255, 165, 0, 0.36) 100%),
+                linear-gradient(180deg, rgba(255, 245, 170, 0.45) 0%, rgba(255, 130, 0, 0.08) 18%, rgba(255, 130, 0, 0.08) 82%, rgba(255, 245, 170, 0.48) 100%);
+            overflow: hidden;
+            animation: antFrameBreath 0.24s ease-in-out infinite alternate;
+        }
+        .column[data-rows="4"] > .anticipation-frame {
+            top: 10%;
+            bottom: 10%;
+        }
+        /* 上下奔流的火焰金光條紋 */
+        .anticipation-frame::before {
+            content: '';
+            position: absolute;
+            inset: -100% 0 0 0;
+            background:
+                repeating-linear-gradient(
+                    180deg,
+                    transparent 0%,
+                    rgba(255, 248, 180, 0.55) 6%,
+                    rgba(255, 130, 0, 0.32) 13%,
+                    transparent 22%
+                );
+            mix-blend-mode: screen;
+            animation: antStreamFlow 0.36s linear infinite;
+        }
+        /* 上下端點耀眼高光點 */
+        .anticipation-frame::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 75% 12% at 50% 0%, rgba(255, 255, 230, 0.95) 0%, rgba(255, 190, 40, 0.45) 45%, transparent 100%),
+                radial-gradient(ellipse 75% 12% at 50% 100%, rgba(255, 255, 230, 0.95) 0%, rgba(255, 190, 40, 0.45) 45%, transparent 100%);
+            mix-blend-mode: screen;
+            pointer-events: none;
+        }
+        @keyframes antFrameBreath {
+            0% {
+                border-color: #ffd54f;
+                box-shadow:
+                    inset 0 0 14px rgba(255, 190, 30, 0.8),
+                    inset 0 0 30px rgba(255, 90, 0, 0.55),
+                    0 0 12px rgba(255, 190, 30, 0.9),
+                    0 0 26px rgba(255, 80, 0, 0.75);
+            }
+            100% {
+                border-color: #ffffff;
+                box-shadow:
+                    inset 0 0 26px rgba(255, 245, 170, 1),
+                    inset 0 0 48px rgba(255, 110, 0, 0.8),
+                    0 0 22px rgba(255, 235, 110, 1),
+                    0 0 44px rgba(255, 95, 0, 0.98),
+                    0 0 60px rgba(255, 35, 0, 0.65);
+            }
+        }
+        @keyframes antStreamFlow {
+            0%   { transform: translateY(0%); }
+            100% { transform: translateY(50%); }
+        }
+
+        /* 「胡」字 (SCATTER) 專屬落地重擊彈跳 */
+        @keyframes scatterLandSlam {
+            0%   { transform: scale(0.75) translateY(-10%); filter: brightness(1.8) drop-shadow(0 0 22px #fff299); }
+            40%  { transform: scale(1.30) translateY(0%); filter: brightness(1.6) drop-shadow(0 0 26px #ff8800); }
+            72%  { transform: scale(0.95); filter: brightness(1.2) drop-shadow(0 0 14px #ff5500); }
+            100% { transform: scale(1); filter: brightness(1.05) drop-shadow(0 0 10px rgba(255, 80, 0, 0.9)); }
+        }
+
+        /* 聽牌期間＆觸發 FG 時：「胡」字背後雙層反向旋轉光輪（均降透明度至 50%，墊在 ::after 牌面底下不遮字） */
+        .sym-scatter.anticipation-hot,
+        .sym-scatter.active {
+            z-index: 820 !important;
+            overflow: visible !important;
+            animation: scatterHotPulse 0.42s ease-in-out infinite alternate !important;
+        }
+        /* 內層光輪 DOM 預設隱藏，僅在聽牌／觸發 FG 時顯示 */
+        .sym-scatter > .scatter-aura-inner {
+            display: none;
+        }
+        .sym-scatter.anticipation-hot::before,
+        .sym-scatter.active::before,
+        .sym-scatter.anticipation-hot > .scatter-aura-inner,
+        .sym-scatter.active > .scatter-aura-inner {
+            content: '';
+            display: block;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            aspect-ratio: 1 / 1;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            opacity: 0.5; /* ★ 兩層光芒皆降低透明度 50% */
+            background: repeating-conic-gradient(
+                from 0deg,
+                rgba(255, 240, 130, 0.88) 0deg 14deg,
+                rgba(255, 110, 0, 0.42) 14deg 28deg,
+                transparent 28deg 45deg
+            );
+            -webkit-mask-image: radial-gradient(circle closest-side, rgba(0,0,0,1) 46%, rgba(0,0,0,0.82) 66%, rgba(0,0,0,0) 100%);
+            mask-image: radial-gradient(circle closest-side, rgba(0,0,0,1) 46%, rgba(0,0,0,0.82) 66%, rgba(0,0,0,0) 100%);
+            pointer-events: none;
+        }
+        /* 外層光芒：原尺寸 205%，順時鐘旋轉（3.2s） */
+        .sym-scatter.anticipation-hot::before,
+        .sym-scatter.active::before {
+            width: 205%;
+            animation: scatterAuraSpinCW 3.2s linear infinite;
+            z-index: 0;
+        }
+        /* 內層光芒：縮小至 80%（205% × 0.8 = 164%），同速逆時鐘旋轉（3.2s） */
+        .sym-scatter.anticipation-hot > .scatter-aura-inner,
+        .sym-scatter.active > .scatter-aura-inner {
+            width: 164%;
+            animation: scatterAuraSpinCCW 3.2s linear infinite;
+            z-index: 1;
+        }
+        @keyframes scatterAuraSpinCW {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to   { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        @keyframes scatterAuraSpinCCW {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to   { transform: translate(-50%, -50%) rotate(-360deg); }
+        }
+        @keyframes scatterHotPulse {
+            0%   { transform: scale(1.04); filter: brightness(1.22) drop-shadow(0 0 12px #ffae00) drop-shadow(0 0 22px #ff3300); }
+            100% { transform: scale(1.18); filter: brightness(1.55) drop-shadow(0 0 20px #fff299) drop-shadow(0 0 36px #ff2200); }
+        }
+
+        /* === 連線成功強化特效：暗場聚光 + 掃光 + 3D 翻牌 === */
+        .symbol.dim-tile {
+            filter: brightness(0.38) saturate(0.75);
+            transition: filter 0.18s ease;
+        }
+
+        @keyframes winAction { 0% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.12); filter: brightness(1.35) drop-shadow(0 0 10px #ffd700); } 100% { transform: scale(1); filter: brightness(1); } }
+        .anim-win {
+            animation: winAction 0.8s ease-in-out infinite;
+            z-index: 300 !important;
+            transition: none !important;
+            overflow: hidden;
+            border-radius: 10px;
+        }
+        .symbol.anim-win::after {
+            content: '';
+            position: absolute;
+            top: -20%;
+            left: -130%;
+            width: 75%;
+            height: 140%;
+            background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.85), rgba(255, 225, 100, 0.6), transparent);
+            transform: skewX(-20deg);
+            animation: winSheen 0.55s ease-out forwards;
+            pointer-events: none;
+        }
+        @keyframes winSheen {
+            0% { left: -130%; }
+            100% { left: 160%; }
+        }
+
+        /* === CSS 3D 切片堆疊麻將（無縫圓角厚度、前象牙白＋後亮金黃、往左翻） === */
+        .symbol.flip-3d-host {
+            background-image: none !important;
+            filter: none !important; /* ★ 避免 WILD 等符號的 drop-shadow 干擾 3D */
+            overflow: visible !important;
+            perspective: 750px;
+            z-index: 360 !important;
+            transition: none !important;
+        }
+
+        .tile-3d-stack {
+            --tile-depth: 3.6vh;     /* ★ 牌身厚度已增加 50%（2.4vh → 3.6vh） */
+            position: absolute;
+            inset: 0;
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            will-change: transform;  /* ★ 關鍵修正：不可寫 opacity，否則 Chrome 會強制壓扁成 2D */
+        }
+
+        .tile-layer {
+            position: absolute;
+            inset: 4% 6%;            /* ★ 內縮貼合麻將實體邊緣，正面時不會露出黃色外包框 */
+            border-radius: 13%;
+            box-sizing: border-box;
+            pointer-events: none;
+        }
+
+        /* 最前層：原本麻將牌面（維持原圖比例，覆蓋在最前方） */
+        .tile-layer-front {
+            inset: 0;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        /* 前半段切片：象牙白厚度 */
+        .tile-slice-white {
+            background: linear-gradient(160deg, #ffffff 0%, #f3efe4 55%, #dcd5c5 100%);
+            border: 1px solid rgba(205, 198, 182, 0.7);
+        }
+
+        /* 後半段切片：亮金黃厚度 */
+        .tile-slice-yellow {
+            background: linear-gradient(160deg, #ffe14d 0%, #ffc107 52%, #e09100 100%);
+            border: 1px solid rgba(210, 138, 0, 0.65);
+        }
+
+        /* 最後層：飽滿亮面金黃麻將背（帶圓弧導角高光） */
+        .tile-layer-back {
+            transform: rotateY(180deg) translateZ(calc(var(--tile-depth) / 2 + 1px));
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            background: linear-gradient(155deg, #ffd93d 0%, #ffbe00 48%, #e89600 100%);
+            box-shadow:
+                inset 2px 3px 6px rgba(255, 252, 210, 0.75),
+                inset -3px -4px 7px rgba(175, 95, 0, 0.55);
+        }
+
+        /* 金色牌（翻轉變百搭）：全程亮金金屬質感 */
+        .tile-3d-stack.is-gold .tile-slice-white {
+            background: linear-gradient(160deg, #fff6b8 0%, #f7c52e 55%, #c98600 100%);
+            border-color: rgba(255, 235, 140, 0.65);
+        }
+        .tile-3d-stack.is-gold .tile-slice-yellow {
+            background: linear-gradient(160deg, #ffe066 0%, #e69d00 52%, #a86200 100%);
+            border-color: rgba(185, 110, 0, 0.65);
+        }
+
+        /* ★ 關鍵修正：preserve-3d 元素上不可放 filter 或 opacity，否則瀏覽器會強制壓扁成 2D ★ */
+        /* 一般中獎牌：只動 transform，保留完整 3D 厚度，往左翻露出白黃側面與黃背 */
+        @keyframes tile3DFlipOut {
+            0%   { transform: scale(1.04) rotateY(0deg); }
+            42%  { transform: scale(1.15) rotateY(-90deg); }
+            78%  { transform: scale(1.08) rotateY(-180deg); }
+            100% { transform: scale(0.78) rotateY(-210deg); }
+        }
+        .anim-3d-flip-out {
+            animation: tile3DFlipOut 0.37s cubic-bezier(0.32, 0.05, 0.65, 1) forwards !important;
+        }
+
+        /* 淡出交給外層 .flip-3d-host（不影響內層 preserve-3d） */
+        @keyframes hostFadeOut {
+            0%, 74% { opacity: 1; }
+            100%    { opacity: 0; }
+        }
+        .flip-3d-host.is-fading-out {
+            animation: hostFadeOut 0.37s linear forwards !important;
+        }
+
+        /* 金色麻將：只動 transform，往左翻一圈露出完整 3D 厚度並變身百搭 */
+        @keyframes tile3DGoldFlip {
+            0%   { transform: scale(1.04) rotateY(0deg); }
+            28%  { transform: scale(1.20) rotateY(-90deg); }
+            50%  { transform: scale(1.24) rotateY(-180deg); }
+            78%  { transform: scale(1.12) rotateY(-270deg); }
+            100% { transform: scale(1)    rotateY(-360deg); }
+        }
+        .anim-3d-gold-flip {
+            animation: tile3DGoldFlip 0.40s cubic-bezier(0.25, 0.85, 0.35, 1) forwards !important;
+        }
+
+        @keyframes landBounce { 0% { transform: translateY(-7.5%); opacity: 1; } 50% { transform: translateY(6%); } 75% { transform: translateY(-2%); } 100% { transform: translateY(0); } }
+
+        .confetti { position: absolute; top: -5%; width: 1.5vh; height: 1.5vh; z-index: 2900; pointer-events: none; animation: fallDown linear forwards; }
+        @keyframes fallDown { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+
+        /* --- 5. UI 字體與數值面板 (完全鎖定原座標) --- */
+        .value-text { color: #fff; font-weight: 900; font-family: 'Arial Black', sans-serif; text-shadow: 2px 2px 2px #000; position: absolute; z-index: 500; pointer-events: none; white-space: nowrap; }
+        #ui-credit { bottom: 7.6%; left: 16%; transform: translateX(-50%); font-size: 2.2vh; text-align: center; }
+        #ui-bet { bottom: 7.6%; right: 14%; transform: translateX(50%); font-size: 2.2vh; text-align: center; }
+        #ui-win { bottom: 3.3%; left: 38%; margin-left: 1.5vh; font-size: 3.5vh; color: #fff; text-shadow: 0 0 10px #ffcc00, 2px 2px 0 #000; }
+
+        #ui-multiplier { display: none; font-size: 2.5vh; color: #00FFFF; text-shadow: 0 0 10px #0000FF; bottom: 18%; right: 5%; position: absolute; z-index: 500; }
+
+        /* ★ 免費遊戲限定：左下角空白處「剩餘免費旋轉次數 : N」（還原《麻將胡了2》金橘立體字風格） */
+        #ui-free-spins {
+            display: none;
+            position: absolute;
+            left: 5.5%;
+            bottom: 16.5%;
+            max-width: 35%;
+            z-index: 550;
+            pointer-events: none;
+            align-items: center;
+            gap: 0.45vh;
+            transform: scale(1.15);
+            transform-origin: left bottom; /* 以左下角為基準縮放，位置比較不會跑掉 */
+        }
+        .free-mode #ui-free-spins {
+            display: flex;
+        }
+        .fg-spins-label {
+            font-family: 'Microsoft JhengHei', 'PingFang TC', 'Arial Black', sans-serif;
+            font-size: 2.05vh;
+            font-weight: 900;
+            line-height: 1.15;
+            text-align: center;
+            white-space: nowrap;
+            color: #ffe875;
+            -webkit-text-stroke: 0.24vh #6e2200;
+            paint-order: stroke fill;
+            text-shadow:
+                0 0.22vh 0 #4d1500,
+                0 0.35vh 0.7vh rgba(0, 0, 0, 0.85),
+                0 0 0.9vh rgba(255, 180, 0, 0.6);
+        }
+        .fg-spins-colon {
+            font-family: 'Arial Black', sans-serif;
+            font-size: 2.8vh;
+            font-weight: 900;
+            line-height: 1;
+            color: #ffe054;
+            -webkit-text-stroke: 0.22vh #6e2200;
+            paint-order: stroke fill;
+            text-shadow: 0 0.22vh 0 #4d1500, 0 0.35vh 0.6vh rgba(0, 0, 0, 0.85);
+            margin-top: -0.2vh;
+        }
+        #ui-free-spins-num {
+            font-family: 'Arial Black', sans-serif;
+            font-size: 4.6vh;
+            font-weight: 900;
+            line-height: 1;
+            min-width: 3.4vh;
+            text-align: left;
+            color: #ffe853;
+            -webkit-text-stroke: 0.32vh #6b2200;
+            paint-order: stroke fill;
+            text-shadow:
+                0 0.32vh 0 #591a00,
+                0 0.55vh 1.0vh rgba(0, 0, 0, 0.9),
+                0 0 1.4vh rgba(255, 195, 0, 0.85);
+        }
+        #ui-free-spins-num.pop {
+            animation: fgSpinsPop 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes fgSpinsPop {
+            0%   { transform: scale(1); }
+            45%  { transform: scale(1.32); filter: brightness(1.3); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+
+        #ui-message-bar {
+            position: absolute;
+            bottom: calc(24.5% + 8px); /* ★ 往上移 15px（若您先前改過百分比，保留您原本的 % 數加上 15px 即可） */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 78%;
+            height: 4.5vh;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 600;
+            overflow: hidden;
+        }
+        #msg-content { display: inline-block; white-space: nowrap; transition: transform 0.3s ease-out; padding: 0 10px; }
+        .style-win { font-family: 'Arial Black', sans-serif; font-size: 3.5vh; color: #FFFF00; text-shadow: 2px 2px 0px #FF4500, 0 0 10px #FF8C00; letter-spacing: 1px; }
+        .style-promo { font-family: 'Arial', sans-serif !important; font-weight: bold !important; font-size: 2.8vh !important; color: #ffe054 !important; text-shadow: 2px 2px 0px #000 !important; }
+        .style-blue { font-family: 'Arial Black', sans-serif !important; font-size: 3.2vh !important; color: #00FFFF !important; text-shadow: 0 0 10px #0000FF, 2px 2px 0px #000080 !important; letter-spacing: 1px; }
+        .style-error { font-family: 'Arial Black', sans-serif !important; font-size: 3.2vh !important; color: #ff4500 !important; text-shadow: 0 0 10px #ff0000, 2px 2px 0px #000 !important; letter-spacing: 2px; }
+
+        .anim-pop { animation: msgPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes msgPop { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+        .anim-scroll { animation: scrollPass 10s linear forwards; }
+        @keyframes scrollPass { 0% { transform: translateX(100%); opacity: 0; } 15% { transform: translateX(0); opacity: 1; } 85% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-150%); opacity: 1; } }
+
+        /* --- 6. 按鈕群組 (完全鎖定原座標) --- */
+        .spin-trigger { position: absolute; bottom: 11.6%; left: 50%; transform: translateX(-50%); width: 18.8%; height: 11%; border-radius: 50%; cursor: pointer; z-index: 999; display: flex; justify-content: center; align-items: center; }
+        #spin-icon { width: 130%; height: 130%; object-fit: contain; animation: spinSlow 20s linear infinite; }
+        #spin-icon.fast { animation: spinFast 0.5s linear infinite !important; }
+        @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes spinFast { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .click-area { position: absolute; z-index: 1000; cursor: pointer; border-radius: 50%; width: 3.8vh; height: 3.8vh; }
+        #btn-minus { left: 33.5%; bottom: 8.8%; transform: translateX(-50%); }
+        #btn-plus { right: 33.4%; bottom: 8.8%; transform: translateX(50%); }
+
+        #btn-auto { position: absolute; left: 50%; bottom: 7.5%; transform: translateX(-50%); width: 16%; height: 2.0%; border-radius: 50%; z-index: 1000; cursor: pointer; transition: all 0.3s; }
+        #btn-auto.active { background-color: rgba(255, 215, 0, 0.5); box-shadow: 0 0 15px #ffd700; border: 2px solid #ffd700; border-radius: 10px; }
+        #btn-turbo-toggle { position: absolute; right: 20.0%; bottom: 12.0%; width: 7%; height: 4%; border-radius: 50%; z-index: 2000; cursor: pointer; }
+        #btn-turbo-toggle.active { background-color: rgba(255, 215, 0, 0.5); box-shadow: 0 0 15px #ffd700; border: 2px solid #ffd700; }
+
+        /* --- 6.5 Free Game 宣告頁 (FG Intro Modal) --- */
+        #fg-intro-modal {
+            position: absolute;
+            top: -1px !important;
+            left: -1px !important;
+            width: calc(100% + 2px) !important;
+            height: calc(100% + 2px) !important;
+            z-index: 2750;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease-out;
+            overflow: hidden;
+            background-color: #04261e;
+            background-image: url('fg_intro_bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        #fg-intro-modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        /* 旋轉金光射線背景（範圍放大 30%：160% -> 208%） */
+        .fg-intro-rays {
+            position: absolute;
+            width: 208%;
+            aspect-ratio: 1 / 1;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: repeating-conic-gradient(
+                from 0deg,
+                rgba(255, 230, 110, 0.22) 0deg 10deg,
+                transparent 10deg 22deg
+            );
+            animation: fgRaysSpin 16s linear infinite;
+            pointer-events: none;
+        }
+        @keyframes fgRaysSpin {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to   { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        .fg-intro-inner {
+            position: relative;
+            z-index: 2;
+            width: 90%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            transform: scale(0.75);
+            transition: transform 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #fg-intro-modal.active .fg-intro-inner {
+            transform: scale(1);
+        }
+        /* 標題：贏得免費旋轉（翡翠綠＋金白立體描邊） */
+        .fg-intro-title {
+            font-family: 'Microsoft JhengHei', 'PingFang TC', 'Arial Black', sans-serif;
+            font-size: 5.2vh;
+            font-weight: 900;
+            letter-spacing: 0.4vh;
+            color: #1fb866;
+            -webkit-text-stroke: 0.38vh #fff6c2;
+            paint-order: stroke fill;
+            text-shadow:
+                0 0.4vh 0 #0a4d28,
+                0 0.65vh 1.2vh rgba(0, 0, 0, 0.85),
+                0 0 2vh rgba(255, 225, 90, 0.85);
+            margin-bottom: 3vh;
+            white-space: nowrap;
+        }
+        /* 中央紅色菱形＋橫向牌匾 */
+        .fg-intro-badge {
+            position: relative;
+            width: 68%;
+            height: 15vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 2vh 0 4.5vh 0;
+        }
+        /* 背後菱形 */
+        .fg-intro-badge::before {
+            content: '';
+            position: absolute;
+            width: 17vh;
+            height: 17vh;
+            background: linear-gradient(145deg, #c9243d 0%, #8a0e22 65%, #5c0614 100%);
+            border: 0.4vh solid #ffd966;
+            box-shadow: 0 0 2.5vh rgba(255, 200, 50, 0.75), inset 0 0 1.2vh rgba(255, 230, 140, 0.45);
+            transform: rotate(45deg);
+            border-radius: 1.2vh;
+            z-index: 0;
+        }
+        /* 橫向牌匾 */
+        .fg-intro-badge::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 11.5vh;
+            background: linear-gradient(180deg, #b81d34 0%, #820c1e 55%, #5e0613 100%);
+            border: 0.4vh solid #ffd966;
+            border-radius: 2.2vh;
+            box-shadow: 0 0.8vh 2vh rgba(0, 0, 0, 0.65), inset 0 0 1.5vh rgba(255, 220, 120, 0.35);
+            z-index: 1;
+        }
+        /* 免費局數大數字 */
+        #fg-intro-spins {
+            position: relative;
+            z-index: 2;
+            font-family: 'Arial Black', sans-serif;
+            font-size: 9.2vh;
+            font-weight: 900;
+            line-height: 1;
+            color: #ffe853;
+            -webkit-text-stroke: 0.28vh #6b2500;
+            text-shadow:
+                0 0.45vh 0 #8a3100,
+                0 0.8vh 1.5vh rgba(0, 0, 0, 0.85),
+                0 0 2.2vh rgba(255, 215, 0, 0.95);
+            animation: fgNumPulse 1.2s ease-in-out infinite alternate;
+        }
+        @keyframes fgNumPulse {
+            0%   { transform: scale(1); }
+            100% { transform: scale(1.08); }
+        }
+        /* 特色說明文字 */
+        .fg-intro-desc {
+            font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+            font-size: 2.4vh;
+            font-weight: 900;
+            line-height: 1.55;
+            color: #ffea75;
+            text-shadow:
+                0.2vh 0.2vh 0 #661800,
+                -0.15vh -0.15vh 0 #661800,
+                0.15vh -0.15vh 0 #661800,
+                -0.15vh 0.15vh 0 #661800,
+                0 0.35vh 0.8vh rgba(0, 0, 0, 0.9);
+            margin-bottom: 4.5vh;
+        }
+        /* 底部圓形開始＋倒數按鈕 */
+        #btn-fg-intro-start {
+            position: relative;
+            width: 11.5vh;
+            height: 11.5vh;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 35% 30%, #ff6b2b 0%, #c41b1b 60%, #6e0606 100%);
+            border: 0.45vh solid #ffd952;
+            box-shadow: 0 0 2.2vh rgba(255, 200, 40, 0.9), inset 0 0 1.2vh rgba(255, 240, 160, 0.6);
+            transition: transform 0.12s ease;
+        }
+        #btn-fg-intro-start:active {
+            transform: scale(0.92);
+        }
+        .fg-start-label {
+            font-family: 'Microsoft JhengHei', 'Arial Black', sans-serif;
+            font-size: 2.6vh;
+            font-weight: 900;
+            color: #fff6c2;
+            text-shadow: 0 0.2vh 0.4vh #000;
+            line-height: 1.1;
+        }
+        #fg-intro-countdown {
+            font-family: 'Arial Black', sans-serif;
+            font-size: 1.8vh;
+            color: #ffe066;
+            text-shadow: 0 0.15vh 0.3vh #000;
+            margin-top: 0.2vh;
+        }
+
+        /* --- 7. 選單與彈跳視窗 (完全鎖定原架構) --- */
+        /* 結算頁背景層（位於金幣 2760 與彩帶 2900 下方，避免蓋住金幣噴泉） */
+        #fg-end-bg {
+            position: absolute;
+            top: -1px !important;
+            left: -1px !important;
+            width: calc(100% + 2px) !important;
+            height: calc(100% + 2px) !important;
+            z-index: 2700;
+            opacity: 0;
+            pointer-events: none;
+            overflow: hidden;
+            transition: opacity 0.45s ease-in-out;
+            background-color: #04261e;
+            background-image: url('fg_intro_bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        #fg-end-modal.active + #fg-end-bg { opacity: 1; }
+
+        /* 結算頁文字與數字層（z-index: 2950，高於金幣 2760 與彩帶 2900，確保文字與數字永遠在最前面） */
+        #fg-end-modal {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 2950;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            overflow: hidden;
+            transition: opacity 0.45s ease-in-out;
+            background: transparent;
+        }
+        #fg-end-modal.active { opacity: 1; pointer-events: auto; }
+        #fg-end-modal .content-wrapper {
+            position: relative;
+            z-index: 2;
+            width: 92%;
+            text-align: center;
+            transform: scale(0.75) translateY(-4%);
+            transition: transform 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #fg-end-modal.active .content-wrapper {
+            transform: scale(1) translateY(-4%);
+        }
+        /* 結算標題：共贏得（與宣告頁同風格翡翠綠＋金白立體描邊） */
+        .fg-end-title-text {
+            font-family: 'Microsoft JhengHei', 'PingFang TC', 'Arial Black', sans-serif;
+            font-size: 6.4vh;
+            font-weight: 900;
+            letter-spacing: 0.5vh;
+            color: #1fb866;
+            -webkit-text-stroke: 0.44vh #fff6c2;
+            paint-order: stroke fill;
+            text-shadow:
+                0 0.45vh 0 #0a4d28,
+                0 0.75vh 1.4vh rgba(0, 0, 0, 0.85),
+                0 0 2.2vh rgba(255, 225, 90, 0.85);
+            margin-bottom: 1.8vh;
+            white-space: nowrap;
+        }
+        #fg-end-modal .win-title { display: none; width: 80%; margin: 0 auto; filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.8)); }
+        #fg-end-score {
+            font-family: 'Arial Black', sans-serif;
+            font-size: min(12vw, 7.6vh);
+            font-weight: 900;
+            color: #ffe038;
+            -webkit-text-stroke: 0.46vh #7a2d00;
+            paint-order: stroke fill;
+            text-shadow:
+                0 0.5vh 0 #591c00,
+                0 0.9vh 1.6vh rgba(0, 0, 0, 0.85),
+                0 0 2.4vh rgba(255, 200, 0, 0.75);
+            letter-spacing: 0.1vh;
+            white-space: nowrap;
+        }
+        @keyframes popIn { 0% { transform: scale(0) translateY(-10%); } 100% { transform: scale(1) translateY(-10%); } }
+
+        #menu-modal { position: absolute; bottom: -100%; left: 0; width: 100%; z-index: 2400; transition: bottom 0.3s; }
+        #menu-modal.active { bottom: 0; }
+        #menu-bg { width: 100%; display: block; }
+        .menu-click-area { position: absolute; cursor: pointer; }
+        #btn-menu-info { left: 14%; top: 23%; width: 13%; height: 9%; }
+        #btn-menu-setting { left: 33%; top: 23%; width: 13%; height: 9%; }
+        #btn-menu-home { left: 52%; top: 23%; width: 13%; height: 9%; }
+        #btn-menu-close-bottom { left: 38.5%; bottom: 1%; width: 23%; height: 5%; }
+
+        #info-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85); z-index: 2600; display: none; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; }
+        #info-modal.active { display: flex; opacity: 1; }
+        .info-content { background: linear-gradient(180deg, #0b4f32 0%, #052618 100%); width: 90%; height: 80%; border-radius: 20px; border: 2px solid #ffd700; padding: 20px; overflow-y: auto; text-align: center; color: #fff; box-shadow: 0 0 20px rgba(255, 215, 0, 0.4); padding-right: 15px; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+        .info-content::-webkit-scrollbar { width: 12px; }
+        .info-content::-webkit-scrollbar-track { background: transparent; margin-block: 10px; }
+        .info-content::-webkit-scrollbar-thumb { background-color: rgba(255, 215, 0, 0.6); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+        .info-title { font-size: 3vh; color: #ffd700; margin-bottom: 2vh; font-weight: bold; text-shadow: 0 0 5px #000; }
+        .paytable-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 20px; }
+        .paytable-item { background: rgba(0, 35, 20, 0.7); border: 1px solid #d4af37; border-radius: 10px; padding: 5px; display: flex; align-items: center; justify-content: space-between; height: 14vh; box-shadow: inset 0 0 10px rgba(255, 215, 0, 0.15); }
+        .paytable-item img { width: auto; height: 85%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5)); }
+        .paytable-info { width: 62%; display: flex; flex-direction: column; justify-content: center; padding-right: 5px; }
+        .paytable-row { display: flex; justify-content: space-between; width: 100%; font-family: 'Arial Black', sans-serif; font-size: 2.1vh; margin-bottom: 3px; white-space: nowrap; }
+        .paytable-mul { color: #fff; font-weight: bold; }
+        .paytable-val { color: #ffd700; text-align: right; text-shadow: 1px 1px 0 #000; }
+
+        .special-rule-block { grid-column: 1 / -1; background: linear-gradient(90deg, #093d27 0%, #041f13 100%); border: 2px solid #ffd700; border-radius: 12px; display: flex; align-items: center; padding: 8px 12px; margin-top: 5px; box-shadow: 0 4px 8px rgba(0,0,0,0.5); min-height: 14vh; }
+        .special-fixed-height { height: 14vh; }
+        .special-img { width: 20%; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-right: 4%; border-right: 1px solid rgba(255,255,255,0.2); padding-right: 2%; height: 100%; }
+        .special-img img { width: auto; height: 85%; object-fit: contain; }
+        .special-text { width: 76%; display: flex; flex-direction: column; justify-content: center; text-align: left; }
+        .rule-title { font-family: 'Arial Black', sans-serif; font-size: 2.0vh; margin-bottom: 4px; text-shadow: 2px 2px 0 #000; letter-spacing: 0.5px; }
+        .desc-row { display: flex; justify-content: space-between; align-items: center; font-size: 1.5vh; font-weight: bold; color: #ddd; border-bottom: 1px dashed rgba(255,255,255,0.15); padding: 3px 0; }
+        .desc-row:last-child { border-bottom: none; }
+        .c-yellow { color: #ffd700; } .c-cyan { color: #00ffff; } .c-red { color: #ff4500; text-shadow: 0 0 2px #ff0000; } .c-white { color: #ffffff; } .c-gray { color: #aaaaaa; font-size: 1.3vh; }
+
+        .close-btn { margin-top: 20px; background-color: #00bfff; padding: 10px 30px; border-radius: 50px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 0 #008080; }
+
+        #setting-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); z-index: 2600; display: none; align-items: center; justify-content: center; }
+        #setting-modal.active { display: flex; }
+        .setting-box { width: 80%; background: #0b4f32; border-radius: 15px; border: 3px solid #ffd700; padding: 20px; text-align: center; }
+        .toggle-switch { position: relative; display: inline-block; width: 60px; height: 34px; margin: 20px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 26px; width: 26px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #ffd700; }
+        input:checked + .slider:before { transform: translateX(26px); }
+
+        #buy-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.7); z-index: 2800; display: none; align-items: center; justify-content: center; }
+        #buy-modal.active { display: flex; }
+        .buy-box { width: 75%; background: linear-gradient(180deg, #0b4f32 0%, #041f13 100%); border-radius: 15px; border: 2px solid #ffd700; padding: 25px 20px; text-align: center; }
+
+        .vfx-breathing { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2800; mix-blend-mode: screen; opacity: 0; transition: opacity 0.5s; }
+        .vfx-breathing.active { animation: goldAlert 0.8s infinite alternate; opacity: 1; }
+        @keyframes goldAlert {
+            0% { box-shadow: inset 0 0 30px 10px rgba(255, 200, 0, 0.2); }
+            100% { box-shadow: inset 0 0 100px 50px rgba(255, 215, 0, 0.8); }
+        }
+
+        #fg-mask, #fg-end-modal, #info-modal, #setting-modal, #buy-modal {
+            top: -1px !important;
+            left: -1px !important;
+            width: calc(100% + 2px) !important;
+            height: calc(100% + 2px) !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loading-layer">
+        <div class="loading-container">
+            <img src="loading.jpg" class="loading-visual" onerror="this.style.display='none'">
+            <div id="loading-promo-text"></div>
+            <div class="loading-bottom-ui"><div id="btn-start-game" style="display:block;">★ 點擊開始遊戲 ★</div></div>
+        </div>
+    </div>
+
+    <div class="stage" id="game-stage">
+        <img id="bg-main" src="bg.png" class="game-bg" style="opacity: 1; transition: opacity 1s ease-in-out;">
+        <img id="bg-free" src="FGbg.jpg" class="game-bg" style="opacity: 0; transition: opacity 1s ease-in-out;">
+
+        <div class="ui-layer"></div>
+        <div class="fire-effect"></div>
+        <div id="fg-mask"></div>
+        <canvas id="coin-canvas"></canvas>
+
+        <img id="btn-phone" src="phone.png" class="phone-button">
+        <img id="btn-buy" src="buy_btn.png" class="buy-button">
+
+        <!-- 中間盤面：內嵌連消倍數條 + 4-5-5-5-4 麻將盤面 -->
+        <div class="reel-viewport">
+            <div id="mw-mul-bar">
+                <span class="mul-step active" data-step="0">x1</span>
+                <span class="mul-step" data-step="1">x2</span>
+                <span class="mul-step" data-step="2">x3</span>
+                <span class="mul-step" data-step="3">x5</span>
+            </div>
+            <div class="grid-container" id="grid"></div>
+        </div>
+
+        <!-- 連線翻牌噴金幣與閃光專用層 -->
+        <canvas id="win-vfx-canvas"></canvas>
+
+        <div id="btn-turbo-toggle"></div>
+        <div id="ui-credit" class="value-text">100,000.00</div>
+        <div id="ui-win" class="value-text">0.00</div>
+        <div id="ui-bet" class="value-text">100.00</div>
+        <div id="ui-message-bar"><div id="msg-content"></div></div>
+        <div id="ui-multiplier" class="value-text">x1</div>
+        <div id="ui-free-spins">
+            <div class="fg-spins-label">剩餘免費<br>旋轉次數</div>
+            <div class="fg-spins-colon">:</div>
+            <div id="ui-free-spins-num">0</div>
+        </div>
+        <div class="click-area" id="btn-minus"></div>
+        <div class="click-area" id="btn-plus"></div>
+        <div id="btn-auto"></div>
+
+        <div class="spin-trigger" id="spinBtn"><img id="spin-icon" src="spin.png"></div>
+
+        <div id="fg-intro-modal">
+            <div class="fg-intro-rays"></div>
+            <div class="fg-intro-inner">
+                <div class="fg-intro-title">贏得免費旋轉</div>
+                <div class="fg-intro-badge">
+                    <div id="fg-intro-spins">10</div>
+                </div>
+                <div class="fg-intro-desc">金色麻將符號布滿中軸，<br>所有獎金乘數將翻倍！</div>
+                <div id="btn-fg-intro-start">
+                    <span class="fg-start-label">開始</span>
+                    <span id="fg-intro-countdown">5</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="fg-end-modal">
+            <div class="content-wrapper">
+                <div id="fg-end-title-text" class="fg-end-title-text">共贏得</div>
+                <img src="you-win.png" class="win-title" id="fg-title-img">
+                <div id="fg-end-score">0.00</div>
+            </div>
+        </div>
+        <div id="fg-end-bg">
+            <div class="fg-intro-rays"></div>
+        </div>
+
+        <div id="menu-modal">
+            <img id="menu-bg" src="gui-top.png" onerror="this.style.display='none'">
+            <div id="btn-menu-info" class="menu-click-area"></div>
+            <div id="btn-menu-setting" class="menu-click-area"></div>
+            <div id="btn-menu-home" class="menu-click-area"></div>
+            <div id="btn-menu-close-bottom" class="menu-click-area"></div>
+        </div>
+
+        <div id="info-modal">
+            <div class="info-content">
+                <div class="info-title">★ 遊戲賠率表 ★</div>
+                <div class="paytable-grid" id="paytable-container"></div>
+                <div class="close-btn" id="btn-close-info">關閉</div>
+            </div>
+        </div>
+
+        <div id="setting-modal">
+            <div class="setting-box">
+                <div class="info-title">遊戲設定</div>
+                <div style="color: white; font-weight: bold;">音樂/音效</div>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="chk-sound" checked>
+                    <span class="slider"></span>
+                </label>
+                <div class="close-btn" id="btn-close-setting" style="margin-top: 10px;">確定</div>
+            </div>
+        </div>
+
+        <div id="buy-modal">
+            <div class="buy-box">
+                <div class="info-title" style="color: #ffd700;">購買特色遊戲</div>
+                <div style="color: #fff; margin: 20px 0; font-size: 2vh;">確定要花費 <span id="buy-price-text" style="color: #00ffff;">0</span> 購買嗎？</div>
+                <div style="display: flex; justify-content: space-around;">
+                    <div class="close-btn" id="btn-buy-cancel" style="background-color: #555;">取消</div>
+                    <div class="close-btn" id="btn-buy-confirm" style="background-color: #ff4500;">確定購買</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="audio-pool" style="display:none;">
+        <audio id="bgm_main" src="bgm_main.mp3" loop></audio>
+        <audio id="bgm_free" src="bgm_free.mp3" loop></audio>
+        <audio id="sfx_spin_1" src="sfx_spin.mp3"></audio>
+        <audio id="sfx_stop_1" src="sfx_stop.mp3"></audio>
+        <audio id="sfx_clear_1" src="sfx_clear.mp3"></audio>
+        <audio id="sfx_win_1" src="sfx_win.mp3"></audio>
+        <audio id="sfx_win_free_1" src="sfx_win_free.mp3"></audio>
+        <audio id="sfx_bigwin_1" src="sfx_bigwin.mp3"></audio>
+        <audio id="sfx_scatter_1" src="sfx_scatter.mp3"></audio>
+        <audio id="sfx_click_1" src="sfx_click.mp3"></audio>
+        <audio id="sfx_youWin_1" src="you-win.mp3"></audio>
+        <audio id="sfx_fg_intro_1" src="sfx_fg_intro.mp3" preload="auto"></audio>
+        <audio id="sfx_fg_end_1" src="sfx_fg_end.mp3" preload="auto"></audio>
+    </div>
+
+    <script type="module">
+        import GameConfig from './config.js';
+        import { SlotEngine } from './engine.js';
+        import { GUIController } from './gui.js';
+
+        let gui;
+
+        /* --- 《麻將胡了 2》風格語音與音效對應模組 (VoiceConfig / VoiceMgr) --- */
+        const VoiceConfig = {
+            // ★ 已預設開啟：執行 python gen_voices_v2.py 產生 voice/*.mp3 後即可直接聽到男女雙聲線語音
+            //   （若個別檔案尚未放齊，會自動退回舊音效，不會中斷遊戲）
+            useVoiceFiles: true,
+
+            // ★ 選用：尚未產生 mp3 前若想用瀏覽器內建中文朗讀試聽，可暫時改為 true
+            useTTSPreview: false,
+            ttsLang: 'zh-CN',
+
+            // ★ 還原《麻將胡了 2》實機設定：
+            //   false = 實機模式（僅播「牌面語音」＋補落後的「渾厚男聲倍數」；胡／聽牌／大獎維持純鑼聲與音效不吵雜）
+            //   true  = 額外開啟胡、聽牌、免費旋轉、大贏等事件人聲播報
+            announceSpecialEvents: false,
+
+            // 語音與新增音效資料夾路徑（相對於 index.html）
+            basePath: 'voice/',
+
+            voiceVolume: 1.0,
+            voiceBoost: 2.8,       // ★ Web Audio API 語音增益倍率（1.0 = 原音量，2.5 ~ 3.5 可明顯放大且內建防破音）
+            scatterBoost: 2.1,     // ★ 「胡」字落地 sfx_scatter.mp3 銅鑼增益倍率（獨立匯流排，不被語音壓限器壓扁）
+            scatterSlamVolume: 0.31, // ★ 疊加大鼓＋超低頻震波＋金屬炸裂重擊音量（覺得太震撼可降到 0.8，想更重可調 1.5~1.8）
+            scatterDuckVolume: 0.10, // ★ 「胡」字砸落瞬間短暫壓低背景音樂的音量
+            scatterDuckMs: 550,    // ★ 短暫壓低背景音樂的持續時間（毫秒）
+            anticipationMissVolume: 0.42, // ★ 聽牌沒中時的「洩氣＋悶咚」音量（0 = 靜音，建議 0.3 ~ 0.6）
+            bgmNormalVolume: 0.45, // ★ 背景音樂一般音量（讓出空間給人聲與音效）
+            bgmDuckVolume: 0.22,   // ★ 語音播報時自動壓低背景音樂的音量
+            extraSfxVolume: 0.85,
+            maxConcurrentVoices: 2,   // ★ 混搭模式：最多同時允許 2 軌人聲（尾音自然重疊、超過才收掉最舊一軌）
+            multiplierWaitCapMs: 320, // ★ 連消倍數播報保護上限（毫秒）：超過就自動疊播，避免延遲堆積
+
+            // 1) s1 ~ s9 牌面中獎語音（依實機男女雙聲線分工：男聲＝發財/紅中/白板/八萬/二筒；女聲＝五筒/五條/二條/一筒）
+            symbols: {
+                1: { file: 'v_sym_1.mp3', text: '發財',       gender: 'male' },
+                2: { file: 'v_sym_2.mp3', text: '紅中',       gender: 'male' },
+                3: { file: 'v_sym_3.mp3', text: '白板',       gender: 'male' },
+                4: { file: 'v_sym_4.mp3', text: '八萬',       gender: 'male' },
+                5: { file: 'v_sym_5.mp3', text: '中間一點紅', gender: 'female' },
+                6: { file: 'v_sym_6.mp3', text: '五條',       gender: 'female' },
+                7: { file: 'v_sym_7.mp3', text: '二筒',       gender: 'male' },
+                8: { file: 'v_sym_8.mp3', text: '二條',       gender: 'female' },
+                9: { file: 'v_sym_9.mp3', text: '一筒',       gender: 'female' }
+            },
+
+            // 2) 連消倍數語音（一般 x2/x3/x5；免費遊戲 x2/x4/x6/x10）
+            multipliers: {
+                2:  { file: 'v_mul_2.mp3',  text: '兩倍' },
+                3:  { file: 'v_mul_3.mp3',  text: '三倍' },
+                4:  { file: 'v_mul_4.mp3',  text: '四倍' },
+                5:  { file: 'v_mul_5.mp3',  text: '五倍' },
+                6:  { file: 'v_mul_6.mp3',  text: '六倍' },
+                10: { file: 'v_mul_10.mp3', text: '十倍' }
+            },
+
+            // 3) 特殊事件語音（對應胡／聽牌／免費遊戲／大獎階級／結算）
+            events: {
+                hu:          { file: 'v_hu.mp3',           text: '胡' },
+                tingpai:     { file: 'v_tingpai.mp3',      text: '聽牌' },
+                fgTrigger:   { file: 'v_fg_trigger.mp3',   text: '免費旋轉' },
+                fgRetrigger: { file: 'v_fg_retrigger.mp3', text: '再加免費旋轉' },
+                bigWin:      { file: 'v_bigwin.mp3',       text: '大贏' },
+                megaWin:     { file: 'v_megawin.mp3',      text: '巨獎' },
+                superWin:    { file: 'v_superwin.mp3',     text: '超級巨獎' },
+                maxWin:      { file: 'v_maxwin.mp3',       text: '最高大獎' },
+                totalWin:    { file: 'v_totalwin.mp3',     text: '總共贏得' }
+            },
+
+            // 4) 額外補強音效（金色牌轉百搭等）
+            extraSfx: {
+                goldToWild: 'sfx_gold_wild.mp3'
+            }
+        };
+
+        const VoiceMgr = {
+            sfxEnabled: true,
+            cache: new Map(),
+            activeAudios: [],
+            seqToken: 0,
+            timers: [],
+            audioCtx: null,
+            gainNode: null,
+            scatterGainNode: null,
+            scatterBus: null,
+            scatterComp: null,
+            scatterShaper: null,
+            noiseBuffer: null,
+            compressor: null,
+            wiredAudios: new WeakSet(),
+            scatterPool: [],
+            scatterPoolIdx: 0,
+            scatterHitCount: 0,
+            scatterDuckTimer: null,
+            isMultiplierSpeaking: false,
+            pendingAfterMultiplier: null,
+            activeStinger: null,
+
+            ensureBoostGraph() {
+                try {
+                    if (!this.audioCtx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return false;
+                        this.audioCtx = new AudioCtx();
+                        this.gainNode = this.audioCtx.createGain();
+                        this.gainNode.gain.value = VoiceConfig.voiceBoost || 2.8;
+
+                        // 防破音壓限器（Limiter），確保放大 2.5~3.5 倍依然飽滿不爆音
+                        this.compressor = this.audioCtx.createDynamicsCompressor();
+                        this.compressor.threshold.value = -6;
+                        this.compressor.knee.value = 12;
+                        this.compressor.ratio.value = 12;
+                        this.compressor.attack.value = 0.003;
+                        this.compressor.release.value = 0.12;
+
+                        this.gainNode.connect(this.compressor);
+                        this.compressor.connect(this.audioCtx.destination);
+
+                        // ★ 「胡」字專屬高動態衝擊匯流排（獨立於語音壓限器外，保留重擊瞬態與厚重低頻）
+                        this.scatterGainNode = this.audioCtx.createGain();
+                        this.scatterGainNode.gain.value = VoiceConfig.scatterBoost || 4.2;
+
+                        this.scatterBus = this.audioCtx.createGain();
+                        this.scatterBus.gain.value = 1.0;
+
+                        // 輕微暖色飽和（Soft Clipper），讓大鼓與銅鑼在一般喇叭上也聽起來「厚、重、炸」但不破音
+                        this.scatterShaper = this.audioCtx.createWaveShaper();
+                        const curveLen = 1024;
+                        const curve = new Float32Array(curveLen);
+                        const drive = 1.85;
+                        for (let i = 0; i < curveLen; i++) {
+                            const x = (i * 2) / curveLen - 1;
+                            curve[i] = Math.tanh(x * drive) / Math.tanh(drive);
+                        }
+                        this.scatterShaper.curve = curve;
+                        this.scatterShaper.oversample = '2x';
+
+                        this.scatterComp = this.audioCtx.createDynamicsCompressor();
+                        this.scatterComp.threshold.value = -2;
+                        this.scatterComp.knee.value = 10;
+                        this.scatterComp.ratio.value = 6;
+                        this.scatterComp.attack.value = 0.012; // 放行前 12ms 爆衝起音，確保打擊感強勁
+                        this.scatterComp.release.value = 0.16;
+
+                        this.scatterGainNode.connect(this.scatterBus);
+                        this.scatterBus.connect(this.scatterShaper);
+                        this.scatterShaper.connect(this.scatterComp);
+                        this.scatterComp.connect(this.audioCtx.destination);
+                    }
+                    if (this.gainNode) {
+                        this.gainNode.gain.value = VoiceConfig.voiceBoost || 2.8;
+                    }
+                    if (this.scatterGainNode) {
+                        this.scatterGainNode.gain.value = VoiceConfig.scatterBoost || 4.2;
+                    }
+                    if (this.audioCtx.state === 'suspended') {
+                        this.audioCtx.resume().catch(() => {});
+                    }
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            },
+
+            wireBoost(audio, targetGainNode = null) {
+                if (!audio || this.wiredAudios.has(audio)) return;
+                if (!this.ensureBoostGraph()) return;
+                try {
+                    const source = this.audioCtx.createMediaElementSource(audio);
+                    source.connect(targetGainNode || this.gainNode);
+                    this.wiredAudios.add(audio);
+                } catch (e) {
+                    // 若環境不支援（例如 file:// 跨源限制），自動退回原生 audio.volume = 1.0
+                }
+            },
+
+            getNoiseBuffer() {
+                if (!this.audioCtx) return null;
+                if (!this.noiseBuffer) {
+                    const len = Math.floor(this.audioCtx.sampleRate * 1.2);
+                    const buf = this.audioCtx.createBuffer(1, len, this.audioCtx.sampleRate);
+                    const data = buf.getChannelData(0);
+                    for (let i = 0; i < len; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+                    this.noiseBuffer = buf;
+                }
+                return this.noiseBuffer;
+            },
+
+            flashDuckBGM(durationMs = 550) {
+                if (this.scatterDuckTimer) clearTimeout(this.scatterDuckTimer);
+                const duckVol = VoiceConfig.scatterDuckVolume ?? 0.10;
+                ['bgm_main', 'bgm_free'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.volume = duckVol;
+                });
+                this.scatterDuckTimer = setTimeout(() => {
+                    this.scatterDuckTimer = null;
+                    this.duckBGM(this.activeAudios.length > 0);
+                }, durationMs);
+            },
+
+            /* ★ 核心合成：模擬《麻將胡了》厚重 Scatter 砸落層（超低頻大鼓 + 鼓皮拍擊 + 金屬銅鑼爆裂泛音） */
+            synthHeavyScatterHit(hitIndex = 1, isTrigger = false, startOffsetSec = 0) {
+                if (!this.ensureBoostGraph() || !this.scatterBus) return;
+                const ctx = this.audioCtx;
+                const t0 = ctx.currentTime + startOffsetSec;
+                const slamVol = VoiceConfig.scatterSlamVolume ?? 1.25;
+                if (slamVol <= 0) return;
+
+                // 第 1 / 2 / 3 顆逐顆升調＋加重
+                const step = Math.min(Math.max(hitIndex, 1), 4) - 1;
+                const pitchRatio = isTrigger ? 1.18 : (1 + step * 0.08);
+                const intensity = isTrigger ? 1.32 : (1 + step * 0.12);
+
+                const hitGain = ctx.createGain();
+                hitGain.gain.value = slamVol * intensity;
+                hitGain.connect(this.scatterBus);
+
+                // 1) 超低頻大鼓重擊（Sub-bass + Taiko 胸口震動感）
+                const sub = ctx.createOscillator();
+                const subG = ctx.createGain();
+                sub.type = 'sine';
+                sub.frequency.setValueAtTime(155 * pitchRatio, t0);
+                sub.frequency.exponentialRampToValueAtTime(62 * pitchRatio, t0 + 0.09);
+                sub.frequency.exponentialRampToValueAtTime(36, t0 + 0.55);
+                subG.gain.setValueAtTime(0.001, t0);
+                subG.gain.linearRampToValueAtTime(0.95, t0 + 0.006);
+                subG.gain.exponentialRampToValueAtTime(0.001, t0 + (isTrigger ? 0.95 : 0.65));
+                sub.connect(subG);
+                subG.connect(hitGain);
+                sub.start(t0);
+                sub.stop(t0 + (isTrigger ? 1.0 : 0.7));
+
+                // 2) 中低頻鼓身泛音（讓筆電／手機小喇叭也聽得到厚重感）
+                const body = ctx.createOscillator();
+                const bodyG = ctx.createGain();
+                body.type = 'triangle';
+                body.frequency.setValueAtTime(220 * pitchRatio, t0);
+                body.frequency.exponentialRampToValueAtTime(76 * pitchRatio, t0 + 0.14);
+                bodyG.gain.setValueAtTime(0.001, t0);
+                bodyG.gain.linearRampToValueAtTime(0.48, t0 + 0.005);
+                bodyG.gain.exponentialRampToValueAtTime(0.001, t0 + 0.34);
+                body.connect(bodyG);
+                bodyG.connect(hitGain);
+                body.start(t0);
+                body.stop(t0 + 0.36);
+
+                // 3) 噪訊層：鼓皮重槌拍擊（中低頻）＋銅鑼炸裂起音（高頻穿透）
+                const noiseBuf = this.getNoiseBuffer();
+                if (noiseBuf) {
+                    const slap = ctx.createBufferSource();
+                    slap.buffer = noiseBuf;
+                    const slapF = ctx.createBiquadFilter();
+                    slapF.type = 'bandpass';
+                    slapF.frequency.setValueAtTime(520 * pitchRatio, t0);
+                    slapF.Q.value = 0.9;
+                    const slapG = ctx.createGain();
+                    slapG.gain.setValueAtTime(0.001, t0);
+                    slapG.gain.linearRampToValueAtTime(0.65, t0 + 0.004);
+                    slapG.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
+                    slap.connect(slapF);
+                    slapF.connect(slapG);
+                    slapG.connect(hitGain);
+                    slap.start(t0);
+                    slap.stop(t0 + 0.16);
+
+                    const crash = ctx.createBufferSource();
+                    crash.buffer = noiseBuf;
+                    const crashF = ctx.createBiquadFilter();
+                    crashF.type = 'highpass';
+                    crashF.frequency.setValueAtTime(1600, t0);
+                    const crashG = ctx.createGain();
+                    crashG.gain.setValueAtTime(0.001, t0);
+                    crashG.gain.linearRampToValueAtTime(isTrigger ? 0.55 : 0.36, t0 + 0.005);
+                    crashG.gain.exponentialRampToValueAtTime(0.001, t0 + (isTrigger ? 0.85 : 0.42));
+                    crash.connect(crashF);
+                    crashF.connect(crashG);
+                    crashG.connect(hitGain);
+                    crash.start(t0);
+                    crash.stop(t0 + (isTrigger ? 0.9 : 0.46));
+                }
+
+                // 4) 金屬鑼泛音疊層（不諧和金屬共振，提升撞擊厚實感）
+                const partials = isTrigger ? [246, 369, 517, 742] : [293, 437, 619];
+                partials.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const og = ctx.createGain();
+                    osc.type = idx % 2 === 0 ? 'square' : 'triangle';
+                    const f = freq * pitchRatio;
+                    osc.frequency.setValueAtTime(f * 1.03, t0);
+                    osc.frequency.exponentialRampToValueAtTime(f, t0 + 0.06);
+                    const peak = (isTrigger ? 0.13 : 0.085) / (idx + 1);
+                    og.gain.setValueAtTime(0.001, t0);
+                    og.gain.linearRampToValueAtTime(peak, t0 + 0.005);
+                    og.gain.exponentialRampToValueAtTime(0.001, t0 + (isTrigger ? 0.95 : 0.52));
+                    osc.connect(og);
+                    og.connect(hitGain);
+                    osc.start(t0);
+                    osc.stop(t0 + (isTrigger ? 1.0 : 0.55));
+                });
+            },
+
+            /* 專用：播放「胡」字重擊（sfx_scatter.mp3 銅鑼放大＋多層大鼓/超低頻合成＋逐顆升調加重＋短暫壓低 BGM） */
+            playBoostedScatter(hitIndex = null, isTrigger = false) {
+                if (!this.isSoundOn()) return;
+                const level = hitIndex ?? Math.max(1, this.scatterHitCount || 1);
+                const step = Math.min(Math.max(level, 1), 4) - 1;
+
+                this.ensureBoostGraph();
+                this.flashDuckBGM(isTrigger ? 900 : (VoiceConfig.scatterDuckMs ?? 550));
+
+                // A. 零延遲合成大鼓＋超低頻＋金屬炸裂重擊
+                this.synthHeavyScatterHit(level, isTrigger, 0);
+                // 若為觸發免費遊戲（3 顆以上）再補一記微延遲副擊，做出炸裂震撼感
+                if (isTrigger) {
+                    this.synthHeavyScatterHit(level + 1, true, 0.09);
+                }
+
+                // B. 疊加你挑選的 sfx_scatter.mp3 銅鑼主音（依第 1/2/3 顆微升音高）
+                if (this.scatterPool.length === 0) {
+                    for (let i = 0; i < 3; i++) {
+                        const a = new Audio('sfx_scatter.mp3');
+                        a.preload = 'auto';
+                        this.scatterPool.push(a);
+                    }
+                }
+                const audio = this.scatterPool[this.scatterPoolIdx % this.scatterPool.length];
+                this.scatterPoolIdx++;
+                audio.volume = 1.0;
+                audio.preservesPitch = false;
+                audio.playbackRate = isTrigger ? 1.12 : (1.0 + step * 0.06);
+                this.wireBoost(audio, this.scatterGainNode);
+                try { audio.currentTime = 0; } catch (e) {}
+                const p = audio.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+            },
+
+            duckBGM(isDucking) {
+                const target = isDucking ? (VoiceConfig.bgmDuckVolume ?? 0.22) : (VoiceConfig.bgmNormalVolume ?? 0.45);
+                ['bgm_main', 'bgm_free'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.volume = target;
+                });
+            },
+
+            isSoundOn() {
+                if (!this.sfxEnabled) return false;
+                const chk = document.getElementById('chk-sound');
+                return !chk || chk.checked;
+            },
+
+            hasVoiceMode() {
+                return !!(VoiceConfig.useVoiceFiles || VoiceConfig.useTTSPreview);
+            },
+
+            getAudio(filename, allowClone = false) {
+                const src = `${VoiceConfig.basePath}${filename}`;
+                if (!this.cache.has(src)) {
+                    const a = new Audio(src);
+                    a.preload = 'auto';
+                    this.cache.set(src, [a]);
+                }
+                const pool = this.cache.get(src);
+                if (!allowClone) return pool[0];
+                const idle = pool.find(a => a.paused || a.ended);
+                if (idle) return idle;
+                if (pool.length < 2) {
+                    const clone = new Audio(src);
+                    clone.preload = 'auto';
+                    pool.push(clone);
+                    return clone;
+                }
+                return pool[0];
+            },
+
+            preload() {
+                if (!VoiceConfig.useVoiceFiles) return;
+                const files = new Set();
+                Object.values(VoiceConfig.symbols).forEach(v => v?.file && files.add(v.file));
+                Object.values(VoiceConfig.multipliers).forEach(v => v?.file && files.add(v.file));
+                Object.values(VoiceConfig.events).forEach(v => v?.file && files.add(v.file));
+                Object.values(VoiceConfig.extraSfx).forEach(f => f && files.add(f));
+                files.forEach(f => this.getAudio(f, false));
+            },
+
+            stopAll() {
+                this.seqToken++;
+                this.timers.forEach(t => clearTimeout(t));
+                this.timers = [];
+                this.isMultiplierSpeaking = false;
+                this.pendingAfterMultiplier = null;
+                this.activeAudios.forEach(a => {
+                    try { a.pause(); a.currentTime = 0; } catch (e) {}
+                });
+                this.activeAudios = [];
+                if (this.scatterDuckTimer) { clearTimeout(this.scatterDuckTimer); this.scatterDuckTimer = null; }
+                this.duckBGM(false);
+                if (VoiceConfig.useTTSPreview && 'speechSynthesis' in window) {
+                    try { window.speechSynthesis.cancel(); } catch (e) {}
+                }
+            },
+
+            /* ★ 新局開轉時自動收掉殘留的大獎／中獎／過場音效 */
+            stopWinSfx() {
+                ['sfx_bigwin_1', 'sfx_win_1', 'sfx_win_free_1', 'sfx_youWin_1', 'sfx_fg_intro_1', 'sfx_fg_end_1'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        try { el.pause(); el.currentTime = 0; } catch (e) {}
+                    }
+                });
+                if (this.activeStinger) {
+                    try { this.activeStinger.pause(); this.activeStinger.currentTime = 0; } catch (e) {}
+                    this.activeStinger = null;
+                }
+            },
+
+            /* ★ 播放過場音樂（宣告頁 sfx_fg_intro_1 / 結算頁 sfx_fg_end_1） */
+            playStinger(elementId, volume = 0.85) {
+                this.stopStinger(0);
+                if (!this.isSoundOn()) return;
+                const el = document.getElementById(elementId);
+                if (!el) return;
+                try {
+                    el.pause();
+                    el.currentTime = 0;
+                    el.volume = Math.min(1.0, Math.max(0, volume));
+                    this.activeStinger = el;
+                    const p = el.play();
+                    if (p && typeof p.catch === 'function') p.catch(() => {});
+                } catch (e) {}
+            },
+
+            /* ★ 收掉過場音樂（支援短淡出，避免切回 BGM 時生硬斷音） */
+            stopStinger(fadeMs = 180) {
+                const el = this.activeStinger;
+                this.activeStinger = null;
+                if (!el) return;
+                if (!fadeMs || fadeMs <= 0 || el.paused) {
+                    try { el.pause(); el.currentTime = 0; } catch (e) {}
+                    return;
+                }
+                const startVol = el.volume;
+                const steps = 6;
+                const stepMs = Math.max(15, Math.floor(fadeMs / steps));
+                let cur = 0;
+                const fadeTimer = setInterval(() => {
+                    cur++;
+                    if (cur >= steps) {
+                        clearInterval(fadeTimer);
+                        try { el.pause(); el.currentTime = 0; el.volume = startVol; } catch (e) {}
+                    } else {
+                        try { el.volume = Math.max(0, startVol * (1 - cur / steps)); } catch (e) {}
+                    }
+                }, stepMs);
+            },
+
+            speakTTS(text, onDone = null) {
+                if (!text || !('speechSynthesis' in window) || !this.isSoundOn()) {
+                    if (onDone) onDone();
+                    return;
+                }
+                try {
+                    const utter = new SpeechSynthesisUtterance(text);
+                    utter.lang = VoiceConfig.ttsLang || 'zh-TW';
+                    utter.rate = 1.18;
+                    utter.pitch = 1.05;
+                    utter.volume = VoiceConfig.voiceVolume;
+                    utter.onend = () => { if (onDone) onDone(); };
+                    utter.onerror = () => { if (onDone) onDone(); };
+                    window.speechSynthesis.speak(utter);
+                } catch (e) {
+                    if (onDone) onDone();
+                }
+            },
+
+            playEntry(entry, opts = {}) {
+                const { interrupt = false, fallbackSfx = null, onDone = null, delayMs = 0 } = opts;
+
+                const run = () => {
+                    if (!this.isSoundOn()) { if (onDone) onDone(); return; }
+                    if (!entry) {
+                        if (fallbackSfx && window.AudioMgr) window.AudioMgr.playSFX(fallbackSfx);
+                        if (onDone) onDone();
+                        return;
+                    }
+
+                    if (interrupt) {
+                        this.stopAll();
+                    } else {
+                        // ★ 混搭上限控制：最多同時保留 maxConcurrentVoices 軌，超過才收掉最舊那一軌
+                        const maxVoices = VoiceConfig.maxConcurrentVoices || 2;
+                        while (this.activeAudios.length >= maxVoices) {
+                            const oldest = this.activeAudios.shift();
+                            if (oldest) {
+                                try { oldest.pause(); oldest.currentTime = 0; } catch (e) {}
+                            }
+                        }
+                    }
+
+                    // 優先播放 mp3 語音檔（掛載 Web Audio 增益放大＋自動壓低 BGM）
+                    if (VoiceConfig.useVoiceFiles && entry.file) {
+                        const audio = this.getAudio(entry.file, true);
+                        audio.volume = Math.min(1.0, VoiceConfig.voiceVolume || 1.0);
+                        this.wireBoost(audio);
+                        this.duckBGM(true);
+                        try { audio.currentTime = 0; } catch (e) {}
+                        if (!this.activeAudios.includes(audio)) {
+                            this.activeAudios.push(audio);
+                        }
+
+                        let settled = false;
+                        const finish = (failed = false) => {
+                            if (settled) return;
+                            settled = true;
+                            const idx = this.activeAudios.indexOf(audio);
+                            if (idx >= 0) this.activeAudios.splice(idx, 1);
+                            if (this.activeAudios.length === 0) {
+                                this.duckBGM(false);
+                            }
+                            if (failed) {
+                                if (VoiceConfig.useTTSPreview && entry.text) {
+                                    this.speakTTS(entry.text, onDone);
+                                    return;
+                                }
+                                if (fallbackSfx && window.AudioMgr) window.AudioMgr.playSFX(fallbackSfx);
+                            }
+                            if (onDone) onDone();
+                        };
+
+                        audio.onended = () => finish(false);
+                        audio.onerror = () => finish(true);
+                        const p = audio.play();
+                        if (p && typeof p.catch === 'function') p.catch(() => finish(true));
+                        return;
+                    }
+
+                    // 選用 TTS 試聽模式（未放置 mp3 檔前確認節奏用）
+                    if (VoiceConfig.useTTSPreview && entry.text) {
+                        this.speakTTS(entry.text, onDone);
+                        return;
+                    }
+
+                    // 尚未啟用新語音時：沿用舊音效作為 fallback，不報錯
+                    if (fallbackSfx && window.AudioMgr) window.AudioMgr.playSFX(fallbackSfx);
+                    if (onDone) onDone();
+                };
+
+                if (delayMs > 0) {
+                    const t = setTimeout(run, delayMs);
+                    this.timers.push(t);
+                } else {
+                    run();
+                }
+            },
+
+            playEvent(eventKey, opts = {}) {
+                if (!VoiceConfig.announceSpecialEvents) {
+                    const { fallbackSfx = null, onDone = null } = opts;
+                    if (fallbackSfx && window.AudioMgr && this.isSoundOn()) {
+                        window.AudioMgr.playSFX(fallbackSfx);
+                    }
+                    if (onDone) onDone();
+                    return;
+                }
+                return this.playEntry(VoiceConfig.events[eventKey], opts);
+            },
+
+            playSymbol(symbolId, opts = {}) {
+                return this.playEntry(VoiceConfig.symbols[symbolId], opts);
+            },
+
+            /* ★ 倍數語音走獨立音軌（預設 interrupt: false，不切斷前一句牌名尾音） */
+            playMultiplier(mul, opts = {}) {
+                const entry = VoiceConfig.multipliers[mul];
+                if (!entry) return;
+                this.isMultiplierSpeaking = true;
+                this.pendingAfterMultiplier = null;
+                const userOnDone = opts.onDone;
+                return this.playEntry(entry, {
+                    interrupt: false,
+                    ...opts,
+                    onDone: () => {
+                        this.isMultiplierSpeaking = false;
+                        if (userOnDone) userOnDone();
+                        if (this.pendingAfterMultiplier) {
+                            const cb = this.pendingAfterMultiplier;
+                            this.pendingAfterMultiplier = null;
+                            const t = setTimeout(cb, 35);
+                            this.timers.push(t);
+                        }
+                    }
+                });
+            },
+
+            /* ★ 混搭排隊：同波牌名依序唸完不互撞；若倍數還在唸，最多等 multiplierWaitCapMs，超時則自然疊播不卡死 */
+            playSequence(entries, gapMs = 100, opts = {}) {
+                const { waitForMultiplier = false } = opts;
+                const list = entries.filter(Boolean);
+                if (list.length === 0 || !this.isSoundOn()) return;
+                if (!this.hasVoiceMode()) return;
+
+                const myToken = ++this.seqToken;
+                let started = false;
+
+                const startSeq = () => {
+                    if (started || myToken !== this.seqToken || !this.isSoundOn()) return;
+                    started = true;
+                    let idx = 0;
+                    const next = () => {
+                        if (myToken !== this.seqToken || idx >= list.length || !this.isSoundOn()) return;
+                        const item = list[idx++];
+                        this.playEntry(item, {
+                            interrupt: false,
+                            onDone: () => {
+                                if (myToken === this.seqToken && idx < list.length) {
+                                    const t = setTimeout(next, gapMs);
+                                    this.timers.push(t);
+                                }
+                            }
+                        });
+                    };
+                    next();
+                };
+
+                if (waitForMultiplier && this.isMultiplierSpeaking && this.activeAudios.length > 0) {
+                    this.pendingAfterMultiplier = startSeq;
+                    const capMs = VoiceConfig.multiplierWaitCapMs ?? 320;
+                    const capTimer = setTimeout(() => {
+                        if (!started && myToken === this.seqToken) {
+                            this.pendingAfterMultiplier = null;
+                            startSeq();
+                        }
+                    }, capMs);
+                    this.timers.push(capTimer);
+                    return;
+                }
+                startSeq();
+            },
+
+            playExtraSfx(key, fallbackSfx = null) {
+                if (!this.isSoundOn()) return;
+                const file = VoiceConfig.extraSfx[key];
+                if (VoiceConfig.useVoiceFiles && file) {
+                    const audio = this.getAudio(file);
+                    audio.volume = VoiceConfig.extraSfxVolume;
+                    try { audio.currentTime = 0; } catch (e) {}
+                    const p = audio.play();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(() => {
+                            if (fallbackSfx && window.AudioMgr) window.AudioMgr.playSFX(fallbackSfx);
+                        });
+                    }
+                    return;
+                }
+                if (fallbackSfx && window.AudioMgr) window.AudioMgr.playSFX(fallbackSfx);
+            }
+        };
+
+        const View = {
+            currentCascadeStep: 0,
+
+            init: function() {
+                this.grid = document.getElementById('grid');
+                this.initGridDOM();
+                this.generatePaytable();
+                this.updateMultiplierBar(0, false);
+            },
+
+            initGridDOM: function() {
+                this.grid.innerHTML = '';
+                const { cols, rowsPerCol } = GameConfig.mechanics;
+                for (let c = 0; c < cols; c++) {
+                    let rows = rowsPerCol[c];
+                    let colDiv = document.createElement('div');
+                    colDiv.className = 'column';
+                    colDiv.id = `col-${c}`;
+                    colDiv.setAttribute('data-rows', rows);
+                    this.grid.appendChild(colDiv);
+
+                    for (let r = 0; r < rows; r++) {
+                        let randId = Math.floor(Math.random() * 9) + 1;
+                        let isGold = (c >= 1 && c <= 3 && Math.random() < 0.25);
+                        let el = this.createSymbol({ id: randId, isGold });
+                        el.setAttribute('data-row', r);
+                        colDiv.appendChild(el);
+                    }
+                }
+                const scatterAuraOverlay = document.createElement('div');
+                scatterAuraOverlay.id = 'scatter-aura-overlay';
+                this.grid.appendChild(scatterAuraOverlay);
+
+                const scatterTileOverlay = document.createElement('div');
+                scatterTileOverlay.id = 'scatter-tile-overlay';
+                this.grid.appendChild(scatterTileOverlay);
+
+                const winOverlay = document.createElement('div');
+                winOverlay.id = 'win-overlay';
+                this.grid.appendChild(winOverlay);
+            },
+
+            getWinOverlay: function() {
+                let layer = document.getElementById('win-overlay');
+                if (!layer && this.grid) {
+                    layer = document.createElement('div');
+                    layer.id = 'win-overlay';
+                    this.grid.appendChild(layer);
+                }
+                return layer;
+            },
+
+            getScatterOverlays: function() {
+                let auraLayer = document.getElementById('scatter-aura-overlay');
+                let tileLayer = document.getElementById('scatter-tile-overlay');
+                if (!auraLayer && this.grid) {
+                    auraLayer = document.createElement('div');
+                    auraLayer.id = 'scatter-aura-overlay';
+                    this.grid.appendChild(auraLayer);
+                }
+                if (!tileLayer && this.grid) {
+                    tileLayer = document.createElement('div');
+                    tileLayer.id = 'scatter-tile-overlay';
+                    this.grid.appendChild(tileLayer);
+                }
+                return { auraLayer, tileLayer };
+            },
+
+            clearScatterOverlays: function(removeDim = false) {
+                const { auraLayer, tileLayer } = this.getScatterOverlays();
+                if (auraLayer) auraLayer.innerHTML = '';
+                if (tileLayer) tileLayer.innerHTML = '';
+                document.querySelectorAll('#grid .column > .symbol').forEach(sym => {
+                    if (removeDim) sym.classList.remove('dim-tile');
+                    if (sym.classList.contains('sym-scatter')) {
+                        sym.classList.remove('is-lifted-hidden', 'anticipation-hot', 'active');
+                        delete sym.dataset.lifted;
+                    }
+                });
+            },
+
+            /* 將指定範圍內的「胡」複製到置頂雙層（光輪層 840 < 牌面層 860），原 DOM 隱藏保留以免破壞軸結構 */
+            liftScattersUpToCol: function(upToCol, options = {}) {
+                const { cols } = GameConfig.mechanics;
+                const { auraLayer, tileLayer } = this.getScatterOverlays();
+                if (!auraLayer || !tileLayer || !this.grid) return [];
+
+                const { slamCols = null, dimOthers = true, burst = false, isBigBurst = false } = options;
+                const toLift = [];
+
+                for (let k = 0; k < upToCol; k++) {
+                    const cEl = document.getElementById(`col-${k}`);
+                    if (!cEl) continue;
+                    cEl.querySelectorAll(':scope > .symbol').forEach(sym => {
+                        if (sym.classList.contains('sym-scatter')) {
+                            sym.classList.remove('dim-tile');
+                            if (sym.dataset.lifted !== '1') {
+                                const r = parseInt(sym.getAttribute('data-row'), 10) || 0;
+                                sym.style.animation = 'none';
+                                sym.style.transform = 'none';
+                                toLift.push({ el: sym, c: k, r, useSlam: !!(slamCols && slamCols.has(k)) });
+                            }
+                        } else if (dimOthers) {
+                            sym.classList.add('dim-tile');
+                        }
+                    });
+                }
+
+                if (toLift.length === 0) return [];
+
+                void this.grid.offsetWidth;
+                const gridRect = this.grid.getBoundingClientRect();
+                if (gridRect.width <= 0 || gridRect.height <= 0) return [];
+
+                const measurements = toLift.map(item => ({
+                    ...item,
+                    rect: item.el.getBoundingClientRect()
+                }));
+
+                const createdTileMirrors = [];
+                measurements.forEach(({ el, c, r, useSlam, rect }) => {
+                    const leftPct = ((rect.left - gridRect.left) / gridRect.width) * 100;
+                    const topPct = ((rect.top - gridRect.top) / gridRect.height) * 100;
+                    const widthPct = (rect.width / gridRect.width) * 100;
+                    const heightPct = (rect.height / gridRect.height) * 100;
+                    const posStyle = {
+                        left: `${leftPct.toFixed(4)}%`,
+                        top: `${topPct.toFixed(4)}%`,
+                        width: `${widthPct.toFixed(4)}%`,
+                        height: `${heightPct.toFixed(4)}%`
+                    };
+
+                    // 1. 光輪層（一律在所有胡牌面底下）
+                    const auraMirror = document.createElement('div');
+                    auraMirror.className = 'scatter-aura-mirror' + (useSlam ? ' with-slam' : '');
+                    Object.assign(auraMirror.style, posStyle);
+                    auraMirror.style.zIndex = String(100 + (cols - c) * 10 + r);
+
+                    const ringCW = document.createElement('div');
+                    ringCW.className = 'aura-ring aura-cw';
+                    const ringCCW = document.createElement('div');
+                    ringCCW.className = 'aura-ring aura-ccw';
+                    auraMirror.append(ringCW, ringCCW);
+                    auraLayer.appendChild(auraMirror);
+
+                    // 2. 胡牌面層（一律壓在所有壓黑牌、白牌、聽牌框與相鄰光輪之上）
+                    const tileMirror = document.createElement('div');
+                    tileMirror.className = 'scatter-tile-mirror' + (useSlam ? ' with-slam' : '');
+                    Object.assign(tileMirror.style, posStyle);
+                    tileMirror.style.zIndex = String(100 + (cols - c) * 10 + r);
+                    tileLayer.appendChild(tileMirror);
+                    createdTileMirrors.push(tileMirror);
+
+                    // 3. 隱藏原軸上的「胡」（保留原 DOM 供後續消牌／補落／查詢）
+                    el.dataset.lifted = '1';
+                    el.classList.remove('anticipation-hot', 'active');
+                    el.classList.add('is-lifted-hidden');
+
+                    if (burst) {
+                        WinVFX.scatterBurst(tileMirror, isBigBurst);
+                    }
+                });
+
+                return createdTileMirrors;
+            },
+
+            createSymbol: function(cell) {
+                let id = (typeof cell === 'object') ? cell.id : cell;
+                let isGold = (typeof cell === 'object') ? !!cell.isGold : false;
+                let div = document.createElement('div');
+
+                if (id === 11) {
+                    div.className = 'symbol sym-scatter';
+                    const innerAura = document.createElement('div');
+                    innerAura.className = 'scatter-aura-inner';
+                    div.appendChild(innerAura);
+                } else if (id === 10) {
+                    div.className = 'symbol sym-wild';
+                } else {
+                    div.className = `symbol sym-${id}` + (isGold ? ' sym-gold' : '');
+                    // ★ 金色牌直接讀取 s1a.png ~ s9a.png，一般牌維持原本的 s1.png ~ s9.png
+                    let imgSrc = isGold ? `s${id}a.png` : GameConfig.assets.images.symbols[id];
+                    if (imgSrc) {
+                        div.style.backgroundImage = `url('${imgSrc}')`;
+                    }
+                }
+                div.setAttribute('data-id', id);
+                if (isGold) div.setAttribute('data-gold', '1');
+                return div;
+            },
+
+            updateMultiplierBar: function(step, isFreeGame) {
+                const list = isFreeGame
+                    ? GameConfig.mechanics.freeMultipliers
+                    : GameConfig.mechanics.baseMultipliers;
+                const activeIdx = Math.min(step, list.length - 1);
+                const steps = document.querySelectorAll('#mw-mul-bar .mul-step');
+                steps.forEach((el, idx) => {
+                    el.innerText = `x${list[idx]}`;
+                    if (idx === activeIdx) el.classList.add('active');
+                    else el.classList.remove('active');
+                });
+            },
+
+            updateFreeSpinsUI: function(left) {
+                const numEl = document.getElementById('ui-free-spins-num');
+                if (!numEl) return;
+                const val = Math.max(0, Number(left) || 0);
+                if (numEl.innerText !== String(val)) {
+                    numEl.innerText = String(val);
+                    numEl.classList.remove('pop');
+                    void numEl.offsetWidth;
+                    numEl.classList.add('pop');
+                }
+            },
+
+            generatePaytable: function() {
+                const container = document.getElementById('paytable-container');
+                container.innerHTML = '';
+
+                for (let i = 1; i <= 9; i++) {
+                    let p = GameConfig.symbols[i].payouts;
+                    let html = `<div class="paytable-item"><img src="s${i}.png"><div class="paytable-info">`;
+                    html += `<div class="paytable-row"><span class="paytable-mul">5 軸</span><span class="paytable-val">${p[5]}</span></div>`;
+                    html += `<div class="paytable-row"><span class="paytable-mul">4 軸</span><span class="paytable-val">${p[4]}</span></div>`;
+                    html += `<div class="paytable-row"><span class="paytable-mul">3 軸</span><span class="paytable-val">${p[3]}</span></div>`;
+                    html += `</div></div>`;
+                    container.innerHTML += html;
+                }
+
+                // WILD 金色麻將轉百搭
+                container.innerHTML += `<div class="special-rule-block special-fixed-height">
+                    <div class="special-img"><img src="WILD.png"><div class="c-yellow" style="font-size:1.2vh; font-weight:bold; margin-top:2px;">WILD</div></div>
+                    <div class="special-text"><div class="rule-title" style="color:#ffd700;">金色麻將轉百搭</div>
+                    <div class="desc-row"><span class="c-white">第 2、3、4 軸</span> <span class="c-yellow">隨機出現金色麻將</span></div>
+                    <div class="desc-row"><span class="c-gray">參與中獎消除時</span> <span class="c-cyan">原地翻轉為百搭符號</span></div></div></div>`;
+
+                // SCATTER 免費遊戲
+                container.innerHTML += `<div class="special-rule-block special-fixed-height">
+                    <div class="special-img"><img src="SCATTER.png"><div class="c-cyan" style="font-size:1.2vh; font-weight:bold; margin-top:2px;">SCATTER</div></div>
+                    <div class="special-text"><div class="rule-title" style="color:#00ffff;">免費遊戲 (Free Game)</div>
+                    <div class="desc-row"><span class="c-white">3 個 SCATTER</span> <span class="c-cyan">10 局 (每多 1 個 +2 局)</span></div>
+                    <div class="desc-row"><span class="c-yellow">免費遊戲特權</span> <span class="c-red">第 3 軸全金 + 倍數翻倍!</span></div></div></div>`;
+
+                // 遊戲規則
+                container.innerHTML += `<div class="special-rule-block" style="display:block; background:rgba(0,0,0,0.5); border:1px solid #aaa; margin-top:15px; padding:10px;">
+                    <div class="info-title" style="font-size:2.2vh; margin-bottom:10px; color:#ffd700;">★ 遊戲規則 ★</div>
+                    <div style="font-size:1.4vh; line-height:1.6; color:#fff; text-align:left;">
+                        <div style="margin-bottom:8px; border-left: 4px solid #ffd700; padding-left:8px;"><strong>2,000 路連線消除:</strong> 採用 4-5-5-5-4 盤面，由最左軸起連續 3 軸以上出現相同麻將即可中獎並消除補落。</div>
+                        <div style="margin-bottom:8px; border-left: 4px solid #ffd700; padding-left:8px;"><strong>遞增連消倍數:</strong> 一般遊戲每次連消倍數遞增為 x1 → x2 → x3 → x5；免費遊戲翻倍為 x2 → x4 → x6 → x10。</div>
+                        <div style="margin-bottom:8px; border-left: 4px solid #ffd700; padding-left:8px;"><strong>第 3 軸全金麻將:</strong> 免費遊戲期間第 3 軸所有麻將皆為金色，大幅提升百搭連消爆分機率！</div>
+                    </div></div>`;
+            },
+
+            wait: function(ms) { return new Promise(resolve => setTimeout(resolve, ms)); },
+            getSymbolEl: function(c, r) { return document.getElementById(`col-${c}`).querySelector(`div[data-row="${r}"]`); }
+        };
+
+        /* --- 單格精準爆閃＋噴金幣＋金粉粒子引擎 --- */
+        const WinVFX = {
+            canvas: null,
+            ctx: null,
+            particles: [],
+            running: false,
+            antColEl: null,
+            antSpawnTimer: null,
+
+            init() {
+                this.canvas = document.getElementById('win-vfx-canvas');
+                if (!this.canvas) return;
+                this.ctx = this.canvas.getContext('2d');
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+            },
+
+            resize() {
+                if (!this.canvas) return;
+                const rect = this.canvas.getBoundingClientRect();
+                this.canvas.width = rect.width || 450;
+                this.canvas.height = rect.height || 800;
+            },
+
+            /* 動態建立 CSS 3D 切片堆疊麻將並執行往左翻牌 */
+            mount3DFlip(el, isGoldFlip = false) {
+                if (!el) return;
+                const frontImg = el.style.backgroundImage || window.getComputedStyle(el).backgroundImage;
+
+                el.classList.remove('anim-win', 'active', 'sym-gold');
+                el.classList.add('flip-3d-host');
+                el.style.backgroundImage = 'none';
+                el.innerHTML = '';
+
+                const stack = document.createElement('div');
+                stack.className = 'tile-3d-stack' + (isGoldFlip ? ' is-gold' : '');
+
+                // 1. 產生 16 層無縫圓角切片（前 8 層象牙白、後 8 層亮金黃，精準 50% / 50% 各半）
+                const totalSlices = 16;
+                const whiteSlices = 8;
+                for (let i = 0; i < totalSlices; i++) {
+                    const slice = document.createElement('div');
+                    slice.className = 'tile-layer ' + (i < whiteSlices ? 'tile-slice-white' : 'tile-slice-yellow');
+                    // 從 +0.46*depth 等距排到 -0.46*depth
+                    const ratio = 0.46 - (i / (totalSlices - 1)) * 0.92;
+                    slice.style.transform = `translateZ(calc(var(--tile-depth) * ${ratio.toFixed(3)}))`;
+                    stack.appendChild(slice);
+                }
+
+                // 2. 最前層：貼回原本麻將圖
+                const front = document.createElement('div');
+                front.className = 'tile-layer tile-layer-front';
+                front.style.transform = 'translateZ(calc(var(--tile-depth) / 2 + 1px))';
+                if (frontImg && frontImg !== 'none') front.style.backgroundImage = frontImg;
+
+                // 3. 最後層：亮面金黃麻將背
+                const back = document.createElement('div');
+                back.className = 'tile-layer tile-layer-back';
+
+                stack.append(front, back);
+                el.appendChild(stack);
+
+                // 觸發強制重繪後播 3D 翻牌動畫
+                void stack.offsetWidth;
+                if (isGoldFlip) {
+                    stack.classList.add('anim-3d-gold-flip');
+                    // 翻到背面 (50%) 時，把正面換成 WILD.png，轉回正面時就會直接變身百搭
+                    setTimeout(() => {
+                        if (front) front.style.backgroundImage = "url('WILD.png')";
+                        if (el) {
+                            el.setAttribute('data-id', '10');
+                            el.removeAttribute('data-gold');
+                        }
+                    }, 190);
+                } else {
+                    el.classList.add('is-fading-out');
+                    stack.classList.add('anim-3d-flip-out');
+                }
+            },
+
+            burstFromElement(el, isGold = false) {
+                if (!this.canvas || !el) return;
+                if (this.canvas.width === 0 || this.canvas.height === 0) this.resize();
+                const stageRect = this.canvas.getBoundingClientRect();
+                const rect = el.getBoundingClientRect();
+                const cx = rect.left - stageRect.left + rect.width / 2;
+                const cy = rect.top - stageRect.top + rect.height / 2;
+                const scale = (stageRect.width || 450) / 450;
+
+                // 1. 中心爆閃星芒
+                this.particles.push({
+                    type: 'flash',
+                    x: cx, y: cy,
+                    radius: 18 * scale,
+                    maxRadius: (isGold ? 75 : 58) * scale,
+                    alpha: 1,
+                    decay: 0.08
+                });
+
+                // 2. 噴出旋轉金幣（3D 翻滾感）
+                const coinCount = isGold ? 6 : 4;
+                for (let i = 0; i < coinCount; i++) {
+                    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
+                    const speed = (3.5 + Math.random() * 4.5) * scale;
+                    this.particles.push({
+                        type: 'coin',
+                        x: cx + (Math.random() - 0.5) * rect.width * 0.4,
+                        y: cy + (Math.random() - 0.5) * rect.height * 0.3,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 1.5 * scale,
+                        gravity: 0.28 * scale,
+                        size: (7 + Math.random() * 4) * scale,
+                        spin: Math.random() * Math.PI * 2,
+                        spinSpeed: 0.22 + Math.random() * 0.2,
+                        alpha: 1,
+                        decay: 0.022
+                    });
+                }
+
+                // 3. 金色星塵火花
+                const sparkCount = isGold ? 16 : 10;
+                for (let i = 0; i < sparkCount; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = (1.5 + Math.random() * 4.2) * scale;
+                    this.particles.push({
+                        type: 'spark',
+                        x: cx, y: cy,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        gravity: 0.06 * scale,
+                        size: (2 + Math.random() * 3) * scale,
+                        color: Math.random() > 0.35 ? '#ffe866' : '#ffffff',
+                        alpha: 1,
+                        decay: 0.03 + Math.random() * 0.02
+                    });
+                }
+
+                if (!this.running) {
+                    this.running = true;
+                    requestAnimationFrame(() => this.loop());
+                }
+            },
+
+            /* 「胡」字落地＆觸發專屬：金紅衝擊波光環＋高能火星爆散 */
+            scatterBurst(el, isBig = false) {
+                if (!this.canvas || !el) return;
+                if (this.canvas.width === 0 || this.canvas.height === 0) this.resize();
+                const stageRect = this.canvas.getBoundingClientRect();
+                const rect = el.getBoundingClientRect();
+                const cx = rect.left - stageRect.left + rect.width / 2;
+                const cy = rect.top - stageRect.top + rect.height / 2;
+                const scale = (stageRect.width || 450) / 450;
+
+                // 1. 雙層擴散衝擊波光環
+                this.particles.push({
+                    type: 'ring',
+                    x: cx, y: cy,
+                    radius: 14 * scale,
+                    maxRadius: (isBig ? 120 : 88) * scale,
+                    lineWidth: (isBig ? 6 : 4.5) * scale,
+                    color: '#ffe66d',
+                    alpha: 1,
+                    decay: 0.045
+                });
+                this.particles.push({
+                    type: 'ring',
+                    x: cx, y: cy,
+                    radius: 8 * scale,
+                    maxRadius: (isBig ? 95 : 68) * scale,
+                    lineWidth: (isBig ? 4 : 3) * scale,
+                    color: '#ff4500',
+                    alpha: 0.95,
+                    decay: 0.055
+                });
+
+                // 2. 中心強光星芒
+                this.particles.push({
+                    type: 'flash',
+                    x: cx, y: cy,
+                    radius: 22 * scale,
+                    maxRadius: (isBig ? 96 : 72) * scale,
+                    alpha: 1,
+                    decay: 0.075
+                });
+
+                // 3. 四散的金紅火焰火星
+                const count = isBig ? 28 : 18;
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = (2.2 + Math.random() * (isBig ? 6.5 : 4.8)) * scale;
+                    this.particles.push({
+                        type: 'spark',
+                        x: cx, y: cy,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        gravity: 0.05 * scale,
+                        size: (2.2 + Math.random() * 3.4) * scale,
+                        color: Math.random() > 0.4 ? '#ffda44' : '#ff5500',
+                        alpha: 1,
+                        decay: 0.025 + Math.random() * 0.02
+                    });
+                }
+
+                if (!this.running) {
+                    this.running = true;
+                    requestAnimationFrame(() => this.loop());
+                }
+            },
+
+            /* 聽牌軸專屬：沿著聽牌軸兩側與底部持續噴湧上升火焰火星 */
+            startAnticipationSparks(colDiv) {
+                this.stopAnticipationSparks();
+                if (!this.canvas || !colDiv) return;
+                if (this.canvas.width === 0 || this.canvas.height === 0) this.resize();
+                this.antColEl = colDiv;
+
+                this.antSpawnTimer = setInterval(() => {
+                    if (!this.antColEl || !this.canvas) return;
+                    const stageRect = this.canvas.getBoundingClientRect();
+                    const rect = this.antColEl.getBoundingClientRect();
+                    const isFourRows = this.antColEl.getAttribute('data-rows') === '4';
+                    const topPad = isFourRows ? rect.height * 0.10 : 0;
+                    const visTop = rect.top - stageRect.top + topPad;
+                    const visH = rect.height - topPad * 2;
+                    const leftX = rect.left - stageRect.left;
+                    const rightX = leftX + rect.width;
+                    const scale = (stageRect.width || 450) / 450;
+
+                    for (let i = 0; i < 3; i++) {
+                        // 80% 沿左右火焰邊柱生成，20% 從底部往上噴
+                        const onSide = Math.random() < 0.8;
+                        const x = onSide
+                            ? (Math.random() < 0.5 ? leftX + (Math.random() * 6 - 3) * scale : rightX + (Math.random() * 6 - 3) * scale)
+                            : leftX + Math.random() * rect.width;
+                        const y = onSide
+                            ? visTop + Math.random() * visH
+                            : visTop + visH - Math.random() * 14 * scale;
+
+                        this.particles.push({
+                            type: 'ember',
+                            x, y,
+                            vx: (Math.random() - 0.5) * 1.4 * scale,
+                            vy: -(2.6 + Math.random() * 3.8) * scale,
+                            sway: Math.random() * Math.PI * 2,
+                            swaySpeed: 0.18 + Math.random() * 0.15,
+                            size: (2.2 + Math.random() * 3.2) * scale,
+                            color: Math.random() > 0.35 ? '#ffe066' : (Math.random() > 0.5 ? '#ff7b00' : '#ffffff'),
+                            alpha: 1,
+                            decay: 0.028 + Math.random() * 0.022
+                        });
+                    }
+
+                    if (!this.running) {
+                        this.running = true;
+                        requestAnimationFrame(() => this.loop());
+                    }
+                }, 42);
+            },
+
+            stopAnticipationSparks() {
+                if (this.antSpawnTimer) {
+                    clearInterval(this.antSpawnTimer);
+                    this.antSpawnTimer = null;
+                }
+                this.antColEl = null;
+            },
+
+            loop() {
+                const ctx = this.ctx;
+                ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.alpha -= p.decay;
+                    if (p.alpha <= 0) {
+                        this.particles.splice(i, 1);
+                        continue;
+                    }
+
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+
+                    if (p.type === 'flash') {
+                        p.radius += (p.maxRadius - p.radius) * 0.28;
+                        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius);
+                        grad.addColorStop(0, 'rgba(255, 255, 240, 1)');
+                        grad.addColorStop(0.4, 'rgba(255, 215, 60, 0.8)');
+                        grad.addColorStop(1, 'rgba(255, 160, 0, 0)');
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // 十字高光星芒
+                        ctx.strokeStyle = 'rgba(255, 255, 220, 0.9)';
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.moveTo(p.x - p.radius, p.y); ctx.lineTo(p.x + p.radius, p.y);
+                        ctx.moveTo(p.x, p.y - p.radius); ctx.lineTo(p.x, p.y + p.radius);
+                        ctx.stroke();
+                    } else if (p.type === 'coin') {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += p.gravity;
+                        p.spin += p.spinSpeed;
+
+                        const rx = Math.max(1.5, Math.abs(Math.cos(p.spin)) * p.size);
+                        ctx.translate(p.x, p.y);
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, rx, p.size, 0, 0, Math.PI * 2);
+                        ctx.fillStyle = '#ffd700';
+                        ctx.fill();
+                        ctx.lineWidth = 1.5;
+                        ctx.strokeStyle = '#fff5b8';
+                        ctx.stroke();
+                    } else if (p.type === 'ring') {
+                        p.radius += (p.maxRadius - p.radius) * 0.22;
+                        ctx.strokeStyle = p.color;
+                        ctx.lineWidth = Math.max(1, p.lineWidth * p.alpha);
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                        ctx.stroke();
+                    } else if (p.type === 'ember') {
+                        p.sway += p.swaySpeed;
+                        p.x += p.vx + Math.sin(p.sway) * 0.8;
+                        p.y += p.vy;
+                        ctx.fillStyle = p.color;
+                        ctx.shadowColor = '#ff7700';
+                        ctx.shadowBlur = 8;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (p.type === 'spark') {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += p.gravity;
+                        ctx.fillStyle = p.color;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+
+                if (this.particles.length > 0) {
+                    requestAnimationFrame(() => this.loop());
+                } else {
+                    this.running = false;
+                }
+            }
+        };
+
+        /* --- 聽牌專用合成音效（模擬實機：金屬鑼擊＋持續爬升張力渦輪音與心跳鼓點） --- */
+        const AnticipationSFX = {
+            ctx: null,
+            nodes: [],
+            timers: [],
+
+            isSoundOn() {
+                const chk = document.getElementById('chk-sound');
+                return !chk || chk.checked;
+            },
+
+            ensureCtx() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+                return this.ctx;
+            },
+
+            stop() {
+                this.timers.forEach(t => clearTimeout(t));
+                this.timers = [];
+                this.nodes.forEach(n => {
+                    try { n.stop && n.stop(); } catch (e) {}
+                    try { n.disconnect && n.disconnect(); } catch (e) {}
+                });
+                this.nodes = [];
+            },
+
+            play(durationSec = 3.0) {
+                this.stop();
+                if (!this.isSoundOn()) return;
+                const ctx = this.ensureCtx();
+                if (!ctx) return;
+
+                const now = ctx.currentTime;
+                const master = ctx.createGain();
+                master.gain.setValueAtTime(0.001, now);
+                master.gain.linearRampToValueAtTime(0.24, now + 0.08);
+                master.gain.setValueAtTime(0.24, now + Math.max(0.2, durationSec - 0.18));
+                master.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+                master.connect(ctx.destination);
+                this.nodes.push(master);
+
+                // 1. 持續爬升的張力引擎音（模擬實機聽牌背景上升音）
+                const osc1 = ctx.createOscillator();
+                const osc2 = ctx.createOscillator();
+                const filter = ctx.createBiquadFilter();
+                osc1.type = 'sawtooth';
+                osc2.type = 'triangle';
+                osc1.frequency.setValueAtTime(160, now);
+                osc1.frequency.exponentialRampToValueAtTime(520, now + durationSec);
+                osc2.frequency.setValueAtTime(240, now);
+                osc2.frequency.exponentialRampToValueAtTime(780, now + durationSec);
+
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(420, now);
+                filter.frequency.exponentialRampToValueAtTime(1900, now + durationSec);
+                filter.Q.value = 2.6;
+
+                const oscGain = ctx.createGain();
+                oscGain.gain.value = 0.28;
+                osc1.connect(filter);
+                osc2.connect(filter);
+                filter.connect(oscGain);
+                oscGain.connect(master);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + durationSec + 0.05);
+                osc2.stop(now + durationSec + 0.05);
+                this.nodes.push(osc1, osc2, filter, oscGain);
+
+                // 2. 逐漸加速的低頻鼓點（模擬心跳與轉輪張力節奏）
+                let elapsed = 0;
+                let step = 0.28;
+                while (elapsed < durationSec - 0.12) {
+                    const hitTime = now + elapsed;
+                    const drum = ctx.createOscillator();
+                    const dGain = ctx.createGain();
+                    drum.type = 'sine';
+                    drum.frequency.setValueAtTime(135, hitTime);
+                    drum.frequency.exponentialRampToValueAtTime(48, hitTime + 0.11);
+                    dGain.gain.setValueAtTime(0.45, hitTime);
+                    dGain.gain.exponentialRampToValueAtTime(0.001, hitTime + 0.12);
+                    drum.connect(dGain);
+                    dGain.connect(master);
+                    drum.start(hitTime);
+                    drum.stop(hitTime + 0.13);
+                    this.nodes.push(drum, dGain);
+
+                    elapsed += step;
+                    step = Math.max(0.10, step * 0.90);
+                }
+            },
+
+            /* ★ 聽牌沒中專屬：短促「洩氣下墜＋低沉悶咚」，與上方爬升張力音無縫銜接 */
+            playMiss() {
+                if (!this.isSoundOn()) return;
+                const vol = VoiceConfig.anticipationMissVolume ?? 0.42;
+                if (vol <= 0) return;
+                const ctx = this.ensureCtx();
+                if (!ctx) return;
+
+                const now = ctx.currentTime;
+                const master = ctx.createGain();
+                master.gain.setValueAtTime(vol, now);
+                master.connect(ctx.destination);
+
+                // 1. 低沉悶咚（模擬落空重墜感）
+                const thud = ctx.createOscillator();
+                const thudG = ctx.createGain();
+                thud.type = 'sine';
+                thud.frequency.setValueAtTime(118, now);
+                thud.frequency.exponentialRampToValueAtTime(42, now + 0.18);
+                thudG.gain.setValueAtTime(0.001, now);
+                thudG.gain.linearRampToValueAtTime(0.85, now + 0.008);
+                thudG.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                thud.connect(thudG);
+                thudG.connect(master);
+                thud.start(now);
+                thud.stop(now + 0.24);
+
+                // 2. 柔和洩氣下墜音（把聽牌爬升的張力瞬間釋放）
+                const deflate = ctx.createOscillator();
+                const lp = ctx.createBiquadFilter();
+                const defG = ctx.createGain();
+                deflate.type = 'triangle';
+                deflate.frequency.setValueAtTime(310, now);
+                deflate.frequency.exponentialRampToValueAtTime(92, now + 0.24);
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(620, now);
+                lp.frequency.exponentialRampToValueAtTime(180, now + 0.24);
+                defG.gain.setValueAtTime(0.001, now);
+                defG.gain.linearRampToValueAtTime(0.38, now + 0.015);
+                defG.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                deflate.connect(lp);
+                lp.connect(defG);
+                defG.connect(master);
+                deflate.start(now);
+                deflate.stop(now + 0.28);
+            }
+        };
+
+        function syncBalanceToLobby() {
+            if (window.parent) window.parent.postMessage({ type: 'updateBalance', value: engine.state.credit }, '*');
+        }
+
+        function crossfadeBackground(fromElId, toElId) {
+            const fromEl = document.getElementById(fromElId);
+            const toEl = document.getElementById(toElId);
+            if (!fromEl || !toEl) return;
+
+            // ★ 只有影片元素才執行歸零與播放，圖片直接做淡入淡出
+            if (typeof toEl.play === 'function') {
+                toEl.currentTime = 0;
+                let playPromise = toEl.play();
+                if (playPromise !== undefined) playPromise.catch(() => {});
+            }
+            toEl.style.opacity = '1';
+            fromEl.style.opacity = '0';
+        }
+
+        const engine = new SlotEngine(GameConfig, {
+            onBalanceChange: (val) => {
+                document.getElementById('ui-credit').innerText = val.toLocaleString('en-US', { minimumFractionDigits: 2 });
+                syncBalanceToLobby();
+            },
+
+            onError: (msg) => {
+                window.AudioMgr.playSFX('click');
+                gui.updateMessage(msg, "style-error", "anim-pop");
+                setTimeout(() => { if (!engine.state.isSpinning) document.getElementById('ui-message-bar').style.display = 'none'; }, 3000);
+                gui.isAutoPlay = false;
+                document.getElementById('btn-auto').classList.remove('active');
+            },
+
+            onSpinStart: (isBuyFeature) => {
+                VoiceMgr.stopAll();
+                VoiceMgr.stopWinSfx(); // ★ 新局開轉時自動收掉上一局殘留的大獎／中獎音效
+                VoiceMgr.scatterHitCount = 0;
+                View.currentCascadeStep = 0;
+                if (!gui.isAutoPlay) window.AudioMgr.playSFX('spin');
+                document.getElementById('spin-icon').classList.add('fast');
+                document.getElementById('ui-message-bar').style.display = 'none';
+                document.getElementById('ui-win').innerText = "0.00";
+                View.updateMultiplierBar(0, engine.state.isFreeGame);
+
+                if (window.parent && !engine.state.isFreeGame) {
+                    let cost = isBuyFeature ? engine.state.bet * GameConfig.mechanics.featureBuyCostMulti : engine.state.bet;
+                    window.parent.postMessage({ type: 'bet', amount: cost }, '*');
+                }
+
+                if (!engine.state.isFreeGame) gui.updateMessage("GOOD LUCK!", "style-promo", "anim-pop");
+                else gui.updateMessage(`FREE SPINS: ${engine.state.freeSpinsLeft}`, "style-blue", "anim-pop");
+            },
+
+            onFreeSpinUpdate: (left) => {
+                View.updateFreeSpinsUI(left);
+            },
+
+            onFreeGameRetrigger: (added, totalLeft) => {
+                VoiceMgr.playBoostedScatter(3, true);
+                if (VoiceConfig.announceSpecialEvents) {
+                    VoiceMgr.playEvent('fgRetrigger', { interrupt: false, fallbackSfx: null });
+                }
+                View.clearScatterOverlays(true);
+                View.liftScattersUpToCol(GameConfig.mechanics.cols, {
+                    dimOthers: true,
+                    burst: true,
+                    isBigBurst: true
+                });
+                gui.updateMessage(`★ 再次觸發！加贈 ${added} 局免費遊戲！★`, "style-blue", "anim-pop");
+                View.updateFreeSpinsUI(totalLeft);
+            },
+
+            playSpinAnimation: async (gridData) => {
+                const { cols, rowsPerCol } = GameConfig.mechanics;
+                const winOverlay = View.getWinOverlay();
+                if (winOverlay) winOverlay.innerHTML = '';
+                View.clearScatterOverlays(true);
+                const ANTICIPATION_MS = 3000; // ★ 每一軸聽牌時間（實機約 3.0~3.5 秒）
+
+                // 輔助：取得或建立單軸隨機填充牌
+                const makeFillers = (c, count) => {
+                    const arr = [];
+                    for (let i = 0; i < count; i++) {
+                        let id = Math.floor(Math.random() * 9) + 1;
+                        let isGold = (c >= 1 && c <= 3 && Math.random() < 0.2);
+                        arr.push({ id, isGold });
+                    }
+                    return arr;
+                };
+
+                // 輔助：把目前已經停下的欄位壓暗，並將「胡」複製到置頂雙層避免被旁邊壓黑牌／聽牌框遮住
+                const dimStoppedColsExceptScatter = (upToCol, slamCols = null) => {
+                    View.liftScattersUpToCol(upToCol, { slamCols, dimOthers: true, burst: false });
+                };
+
+                // 輔助：幫聽牌軸加上/移除金紅火焰光框＋Canvas 上升火焰火星
+                const setAnticipationFrame = (colDiv, active) => {
+                    if (!colDiv) return;
+                    const old = colDiv.querySelector('.anticipation-frame');
+                    if (old) old.remove();
+                    if (active) {
+                        colDiv.classList.add('is-anticipation');
+                        const frame = document.createElement('div');
+                        frame.className = 'anticipation-frame';
+                        colDiv.appendChild(frame);
+                        WinVFX.startAnticipationSparks(colDiv);
+                    } else {
+                        colDiv.classList.remove('is-anticipation');
+                        if (WinVFX.antColEl === colDiv) WinVFX.stopAnticipationSparks();
+                    }
+                };
+
+                // 1. 預先掃描哪些軸會進入雙 SCATTER 聽牌
+                const isAnticipationCol = new Array(cols).fill(false);
+                let scatterSoFar = 0;
+                for (let c = 0; c < cols; c++) {
+                    const colEl = document.getElementById(`col-${c}`);
+                    setAnticipationFrame(colEl, false);
+                    if (!gui.isTurboMode && scatterSoFar >= 2) {
+                        isAnticipationCol[c] = true;
+                    }
+                    gridData[c].forEach(cell => {
+                        if (cell.id === 11) scatterSoFar++;
+                    });
+                }
+
+                // 2. 計算各軸啟動與停輪時間點
+                const startDelay = new Array(cols).fill(0);
+                const stopTime = new Array(cols).fill(0);
+                const anticipationStart = new Array(cols).fill(0);
+
+                for (let c = 0; c < cols; c++) {
+                    startDelay[c] = gui.isTurboMode ? 0 : c * 180;
+                    if (isAnticipationCol[c]) {
+                        anticipationStart[c] = stopTime[c - 1];
+                        stopTime[c] = anticipationStart[c] + ANTICIPATION_MS;
+                    } else {
+                        stopTime[c] = startDelay[c] + (gui.isTurboMode ? 800 : 1400);
+                    }
+                }
+
+                // 3. 五軸平行啟動：一般軸走原版滑停；聽牌軸先高速循環，輪到自己時才亮火焰框＋急轉慢停
+                const spinPromises = [];
+                for (let c = 0; c < cols; c++) {
+                    const p = new Promise(async (resolve) => {
+                        await View.wait(startDelay[c]);
+
+                        let colDiv = document.getElementById(`col-${c}`);
+                        let visibleRows = rowsPerCol[c];
+                        let oldElements = colDiv.querySelectorAll('.column > .symbol');
+                        let currentCells = [];
+                        oldElements.forEach(el => {
+                            let id = parseInt(el.getAttribute('data-id')) || 1;
+                            let isGold = el.getAttribute('data-gold') === '1';
+                            currentCells.push({ id, isGold });
+                        });
+                        if (currentCells.length === 0) {
+                            for (let i = 0; i < visibleRows; i++) currentCells.push({ id: (i % 9) + 1, isGold: false });
+                        }
+
+                        let targetCells = gridData[c];
+
+                        if (isAnticipationCol[c]) {
+                            // --- 階段 A：第 2 個「胡」還沒停妥前，從原本牌面順順往下轉、不刻意加速 ---
+                            const loopBase = [...currentCells, ...makeFillers(c, Math.max(1, 10 - currentCells.length))];
+                            const loopContent = [...loopBase, ...loopBase];
+                            const loopStrip = document.createElement('div');
+                            loopStrip.className = 'reel-strip loop-normal';
+                            loopContent.forEach(cell => loopStrip.appendChild(View.createSymbol(cell)));
+                            loopStrip.style.height = `${loopContent.length * 20}%`;
+                            loopStrip.style.bottom = (visibleRows === 4) ? '10%' : '0%';
+
+                            colDiv.appendChild(loopStrip);
+                            oldElements.forEach(el => el.remove());
+
+                            // 若前面已有第 2 個「胡」停下（輪到更前面的聽牌軸時），才將尚未停下的後續軸切為高速待命
+                            const firstAntCol = isAnticipationCol.indexOf(true);
+                            const secondScatterLandTime = firstAntCol >= 0 ? anticipationStart[firstAntCol] : anticipationStart[c];
+                            const waitUntilSecondScatter = Math.max(0, secondScatterLandTime - startDelay[c]);
+                            const waitAfterSecondScatter = Math.max(0, anticipationStart[c] - Math.max(startDelay[c], secondScatterLandTime));
+
+                            await View.wait(waitUntilSecondScatter);
+                            if (waitAfterSecondScatter > 0) {
+                                loopStrip.classList.remove('loop-normal');
+                                loopStrip.classList.add('loop-fast');
+                                await View.wait(waitAfterSecondScatter);
+                            }
+
+                            // --- 階段 B：前一軸停下瞬間！壓暗其他已停軸、SCATTER 火光脈動、點亮本軸金橘火焰框、播爬升張力音效 ---
+                            dimStoppedColsExceptScatter(c);
+                            setAnticipationFrame(colDiv, true);
+                            if (VoiceConfig.announceSpecialEvents && VoiceMgr.hasVoiceMode()) {
+                                VoiceMgr.playEvent('tingpai', {
+                                    interrupt: false,
+                                    fallbackSfx: null,
+                                    delayMs: 360
+                                });
+                            }
+                            AnticipationSFX.play(ANTICIPATION_MS / 1000);
+
+                            // 無縫切換為「3.0 秒高速急轉 → 戲劇性慢速停牌」的長捲軸條
+                            const antFillers = makeFillers(c, 36);
+                            const antStart = makeFillers(c, visibleRows);
+                            const antContent = [...antStart, ...antFillers, ...targetCells];
+                            const antStrip = document.createElement('div');
+                            antStrip.className = 'reel-strip';
+                            antContent.forEach(cell => antStrip.appendChild(View.createSymbol(cell)));
+                            antStrip.style.height = `${antContent.length * 20}%`;
+                            antStrip.style.bottom = (visibleRows === 4) ? '10%' : '0%';
+
+                            loopStrip.remove();
+                            colDiv.appendChild(antStrip);
+                            void antStrip.offsetWidth;
+
+                            const antMovePct = ((antStart.length + antFillers.length) / antContent.length) * 100;
+                            antStrip.style.transition = `transform ${ANTICIPATION_MS / 1000}s cubic-bezier(0.14, 0.78, 0.22, 1)`;
+                            antStrip.style.transform = `translateY(${antMovePct}%)`;
+
+                            await View.wait(ANTICIPATION_MS);
+
+                            antStrip.style.transition = 'none';
+                            AnticipationSFX.stop();
+                            WinVFX.stopAnticipationSparks();
+                            setAnticipationFrame(colDiv, false);
+                            // ★ 聽牌軸停下時：有出「胡」由下方 landedScatters 播銅鑼重擊；沒出「胡」則播短促洩氣悶咚
+                            if (!targetCells.some(cell => cell.id === 11)) AnticipationSFX.playMiss();
+                        } else {
+                            // --- 一般軸：維持原本流暢轉輪 ---
+                            const fillerCells = makeFillers(c, 14);
+                            const stripContent = [...currentCells, ...fillerCells, ...targetCells];
+                            const stripDiv = document.createElement('div');
+                            stripDiv.className = 'reel-strip';
+                            stripContent.forEach(cell => stripDiv.appendChild(View.createSymbol(cell)));
+
+                            const totalSymbols = stripContent.length;
+                            stripDiv.style.height = `${totalSymbols * 20}%`;
+                            stripDiv.style.bottom = (visibleRows === 4) ? '10%' : '0%';
+
+                            colDiv.appendChild(stripDiv);
+                            oldElements.forEach(el => el.remove());
+                            void stripDiv.offsetWidth;
+
+                            const movePct = ((currentCells.length + fillerCells.length) / totalSymbols) * 100;
+                            const spinTime = gui.isTurboMode ? 800 : 1400;
+                            stripDiv.classList.add('moving');
+                            stripDiv.style.transition = `transform ${spinTime / 1000}s cubic-bezier(0.45, 0.05, 0.55, 0.95)`;
+                            stripDiv.style.transform = `translateY(${movePct}%)`;
+
+                            await View.wait(spinTime);
+
+                            stripDiv.style.transition = 'none';
+                            if (!targetCells.some(cell => cell.id === 11)) window.AudioMgr.playSFX('stop');
+                        }
+
+                        // 落地重建靜態牌面（「胡」字改走專屬重擊彈跳＋金紅衝擊波爆閃）
+                        colDiv.innerHTML = '';
+                        let landedScatters = [];
+                        targetCells.forEach((cell, r) => {
+                            let el = View.createSymbol(cell);
+                            el.setAttribute('data-row', r);
+                            if (cell.id === 11) {
+                                landedScatters.push(el);
+                                if (!gui.isTurboMode) {
+                                    el.style.animation = 'scatterLandSlam 0.42s cubic-bezier(0.22, 1, 0.36, 1)';
+                                    setTimeout(() => {
+                                        if (el) { el.style.animation = ''; el.style.transform = 'translate3d(0px, 0px, 0px)'; }
+                                    }, 440);
+                                } else {
+                                    el.style.transform = 'translate3d(0px, 0px, 0px)';
+                                }
+                            } else if (!gui.isTurboMode) {
+                                el.style.animation = 'landBounce 0.28s ease-out';
+                                setTimeout(() => {
+                                    if (el) { el.style.animation = ''; el.style.transform = 'translate3d(0px, 0px, 0px)'; }
+                                }, 300);
+                            } else {
+                                el.style.transform = 'translate3d(0px, 0px, 0px)';
+                            }
+                            colDiv.appendChild(el);
+                        });
+                        if (landedScatters.length > 0) {
+                            VoiceMgr.scatterHitCount += landedScatters.length;
+                            VoiceMgr.playBoostedScatter(VoiceMgr.scatterHitCount, false);
+                            if (VoiceConfig.announceSpecialEvents) {
+                                VoiceMgr.playEvent('hu', { interrupt: false, fallbackSfx: null });
+                            }
+                            landedScatters.forEach(sEl => WinVFX.scatterBurst(sEl, false));
+                        }
+
+                        // 如果後方還有聽牌軸正在等，立即壓暗本軸一般牌並將「胡」置頂（保留剛落地時的重擊彈跳）
+                        if (c + 1 < cols && isAnticipationCol[c + 1]) {
+                            const slamSet = (!gui.isTurboMode && landedScatters.length > 0) ? new Set([c]) : null;
+                            dimStoppedColsExceptScatter(c + 1, slamSet);
+                        }
+
+                        // 落地後小停頓（移到重建 DOM 與置頂「胡」之後，避免聽牌切換瞬間延遲遮擋）
+                        if (!gui.isTurboMode) await View.wait(isAnticipationCol[c] ? 60 : 80);
+                        resolve();
+                    });
+                    spinPromises.push(p);
+                }
+
+                await Promise.all(spinPromises);
+                AnticipationSFX.stop();
+
+                // 全部停妥後清除壓暗、聽牌框與胡置頂層（若有 3 顆以上 SCATTER，接下來會由 onFreeGameTrigger 重新聚光置頂）
+                for (let c = 0; c < cols; c++) {
+                    const colEl = document.getElementById(`col-${c}`);
+                    setAnticipationFrame(colEl, false);
+                }
+                View.clearScatterOverlays(true);
+                await View.wait(gui.isTurboMode ? 100 : 250);
+            },
+
+            playWinAnimation: async (matches, winAmount, currentMul, totalWin, cascadeStep, transformToWilds) => {
+                View.currentCascadeStep = cascadeStep;
+                View.updateMultiplierBar(cascadeStep, engine.state.isFreeGame);
+                gui.updateMessage(`WIN ${winAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })} (x${currentMul})`, "style-win", "anim-pop");
+                document.getElementById('ui-win').innerText = totalWin.toLocaleString('en-US', { minimumFractionDigits: 2 });
+
+                const { cols } = GameConfig.mechanics;
+                const winOverlay = View.getWinOverlay();
+                if (winOverlay) winOverlay.innerHTML = '';
+                View.clearScatterOverlays(false);
+
+                // 1. 全盤壓暗（未中獎牌退居背景）
+                document.querySelectorAll('#grid .column > .symbol').forEach(el => el.classList.add('dim-tile'));
+
+                // 2. 將中獎牌暫時搬移至 #win-overlay 置頂層，並收集代表中獎牌 ID（用於播報牌名語音）
+                const winEntries = [];
+                const matchedIds = new Set();
+                matches.forEach(key => {
+                    let [c, r] = key.split(',').map(Number);
+                    let el = View.getSymbolEl(c, r);
+                    if (el) {
+                        const symId = parseInt(el.getAttribute('data-id'), 10);
+                        if (symId >= 1 && symId <= 9) matchedIds.add(symId);
+                        el.classList.remove('dim-tile');
+                        el.style.animation = 'none';
+                        el.style.transform = 'none';
+                        winEntries.push({ el, key, c, r });
+                    }
+                });
+
+                // 2.1 播放中獎階段音效（將原本同毫秒疊播的 win 與 clear 拆開，避免相同音檔疊音失真）
+                const winRatio = engine.state.bet > 0 ? (winAmount / engine.state.bet) : 0;
+                if (winRatio >= 10) window.AudioMgr.playSFX('bigwin');
+                else if (engine.state.isFreeGame) window.AudioMgr.playSFX('win_free');
+                else window.AudioMgr.playSFX('win');
+
+                if (winRatio >= 10) window.CoinManager.fire(50, 0.5);
+
+                // 2.2 播報《麻將胡了 2》實機風格牌面語音（中獎瞬間只念牌名，最多連續播報 2 種高賠率牌；倍數移至補落後再由男聲喊出）
+                if (VoiceMgr.hasVoiceMode()) {
+                    if (VoiceConfig.announceSpecialEvents && winRatio >= 50) {
+                        VoiceMgr.playEvent('superWin', { interrupt: true });
+                    } else if (VoiceConfig.announceSpecialEvents && winRatio >= 20) {
+                        VoiceMgr.playEvent('megaWin', { interrupt: true });
+                    } else if (VoiceConfig.announceSpecialEvents && winRatio >= 10) {
+                        VoiceMgr.playEvent('bigWin', { interrupt: true });
+                    } else if (matchedIds.size > 0) {
+                        const sortedIds = [...matchedIds].sort((a, b) => {
+                            const payA = GameConfig.symbols?.[a]?.payouts?.[5] ?? (10 - a);
+                            const payB = GameConfig.symbols?.[b]?.payouts?.[5] ?? (10 - b);
+                            return payB - payA;
+                        });
+                        const maxCallouts = gui.isTurboMode ? 1 : 2;
+                        const symEntries = sortedIds
+                            .slice(0, maxCallouts)
+                            .map(id => VoiceConfig.symbols[id])
+                            .filter(Boolean);
+                        VoiceMgr.playSequence(symEntries, 40, { waitForMultiplier: true });
+                    }
+                }
+
+                if (winEntries.length > 0) {
+                    void View.grid.offsetWidth;
+                    const gridRect = View.grid.getBoundingClientRect();
+                    const measurements = winEntries.map(item => ({
+                        ...item,
+                        rect: item.el.getBoundingClientRect()
+                    }));
+
+                    if (winOverlay && gridRect.width > 0 && gridRect.height > 0) {
+                        measurements.forEach(({ el, c, r, rect }) => {
+                            const leftPct = ((rect.left - gridRect.left) / gridRect.width) * 100;
+                            const topPct = ((rect.top - gridRect.top) / gridRect.height) * 100;
+                            const widthPct = (rect.width / gridRect.width) * 100;
+                            const heightPct = (rect.height / gridRect.height) * 100;
+
+                            el.style.left = `${leftPct.toFixed(4)}%`;
+                            el.style.top = `${topPct.toFixed(4)}%`;
+                            el.style.right = 'auto';
+                            el.style.bottom = 'auto';
+                            el.style.width = `${widthPct.toFixed(4)}%`;
+                            el.style.height = `${heightPct.toFixed(4)}%`;
+                            // 中獎牌之間仍維持「左壓右、上壓下」，且整體位於 #win-overlay 壓過所有未中獎牌
+                            el.style.setProperty('z-index', String(100 + (cols - c) * 10 + r), 'important');
+
+                            winOverlay.appendChild(el);
+                        });
+                        void winOverlay.offsetWidth;
+                    }
+
+                    winEntries.forEach(({ el }) => {
+                        el.style.animation = '';
+                        el.style.transform = '';
+                        el.classList.add('anim-win');
+                    });
+                }
+
+                await View.wait(gui.isTurboMode ? 550 : 900);
+
+                // 3. 3D 切片翻牌消除／金色牌翻轉百搭（消除音效對齊翻牌時機）
+                window.AudioMgr.playSFX('clear');
+                if (transformToWilds.size > 0) {
+                    setTimeout(() => VoiceMgr.playExtraSfx('goldToWild', null), 190);
+                }
+                winEntries.forEach(({ el, key }) => {
+                    const isGoldFlip = transformToWilds.has(key);
+                    WinVFX.mount3DFlip(el, isGoldFlip);
+                    setTimeout(() => {
+                        WinVFX.burstFromElement(el, isGoldFlip);
+                    }, 130);
+                });
+
+                await View.wait(410);
+
+                // 4. 清空暫時置頂層並解除壓暗，準備補落
+                if (winOverlay) winOverlay.innerHTML = '';
+                document.querySelectorAll('#grid .symbol.dim-tile').forEach(el => el.classList.remove('dim-tile'));
+            },
+
+            playRefillAnimation: async (newGridData, matches, transformToWilds) => {
+                const { cols, rowsPerCol } = GameConfig.mechanics;
+                const winOverlay = View.getWinOverlay();
+                if (winOverlay) winOverlay.innerHTML = '';
+                View.clearScatterOverlays(true);
+
+                for (let c = 0; c < cols; c++) {
+                    let rows = rowsPerCol[c];
+                    let colDiv = document.getElementById(`col-${c}`);
+                    let survivors = [];
+
+                    for (let r = 0; r < rows; r++) {
+                        let key = `${c},${r}`;
+                        if (transformToWilds.has(key) || !matches.has(key)) {
+                            survivors.push({ oldR: r });
+                        }
+                    }
+
+                    colDiv.innerHTML = '';
+                    let targetCells = newGridData[c];
+
+                    survivors.forEach((item, index) => {
+                        let newR = index;
+                        let el = View.createSymbol(targetCells[newR]);
+                        el.setAttribute('data-row', newR);
+                        let delta = item.oldR - newR;
+                        if (delta > 0) {
+                            el.style.transform = `translateY(-${delta * 100}%)`;
+                            colDiv.appendChild(el);
+                            void el.offsetWidth;
+                            el.style.transform = 'translateY(0)';
+                        } else {
+                            colDiv.appendChild(el);
+                        }
+                    });
+
+                    let missing = rows - survivors.length;
+                    for (let k = 0; k < missing; k++) {
+                        let newR = survivors.length + k;
+                        let el = View.createSymbol(targetCells[newR]);
+                        el.setAttribute('data-row', newR);
+                        let dropDist = (rows + k) - newR;
+                        el.style.transform = `translateY(-${dropDist * 100}%)`;
+                        colDiv.appendChild(el);
+                        void el.offsetWidth;
+                        el.style.transform = 'translateY(0)';
+                    }
+                }
+
+                await View.wait(380);
+                window.AudioMgr.playSFX('stop');
+
+                // ★ 還原《麻將胡了 2》實機節奏：消除補落到位後，點亮下一階倍數條並由渾厚男聲喊出「兩倍 / 三倍 / 五倍（或四倍 / 六倍 / 十倍）」
+                const nextStep = View.currentCascadeStep + 1;
+                const mulList = engine.state.isFreeGame
+                    ? GameConfig.mechanics.freeMultipliers
+                    : GameConfig.mechanics.baseMultipliers;
+                const nextMul = mulList[Math.min(nextStep, mulList.length - 1)];
+                View.updateMultiplierBar(nextStep, engine.state.isFreeGame);
+                if (VoiceMgr.hasVoiceMode() && nextMul >= 2) {
+                    VoiceMgr.playMultiplier(nextMul, { interrupt: false });
+                }
+
+                for (let c = 0; c < cols; c++) {
+                    let colDiv = document.getElementById(`col-${c}`);
+                    if (colDiv) {
+                        colDiv.querySelectorAll('.symbol').forEach(el => {
+                            el.style.transition = 'none';
+                            el.style.transform = 'translate3d(0px, 0px, 0px)';
+                        });
+                    }
+                }
+
+                await View.wait(220);
+            },
+
+            onMaxWin: async (totalWin) => {
+                const modal = document.getElementById('fg-end-modal');
+                const scoreEl = document.getElementById('fg-end-score');
+                const titleImg = document.getElementById('fg-title-img');
+                const titleText = document.getElementById('fg-end-title-text');
+
+                if (titleText) titleText.style.display = 'none';
+                if (titleImg) { titleImg.src = 'max-win.png'; titleImg.style.display = 'block'; }
+                scoreEl.innerText = totalWin.toLocaleString('en-US', { minimumFractionDigits: 2 });
+                modal.classList.add('active');
+                window.AudioMgr.playSFX('bigwin');
+                VoiceMgr.playEvent('maxWin', { interrupt: true, fallbackSfx: 'scatter' });
+
+                let breath = document.querySelector('.vfx-breathing');
+                if (!breath) { breath = document.createElement('div'); breath.className = 'vfx-breathing'; document.querySelector('.stage').appendChild(breath); }
+                breath.classList.add('active');
+                for (let i = 0; i < 100; i++) setTimeout(window.spawnConfetti, i * 20);
+
+                let fountain = setInterval(() => { window.CoinManager.fire(150, 0.1); window.CoinManager.fire(150, 0.5); window.CoinManager.fire(150, 0.9); }, 200);
+                await View.wait(8000);
+
+                clearInterval(fountain);
+                breath.classList.remove('active');
+                modal.classList.remove('active');
+                if (titleImg) { titleImg.src = 'you-win.png'; titleImg.style.display = 'none'; }
+                if (titleText) titleText.style.display = 'block';
+            },
+
+            onFreeGameTrigger: async (spins, scatterCount) => {
+                VoiceMgr.playBoostedScatter(Math.max(3, scatterCount || 3), true);
+                if (VoiceConfig.announceSpecialEvents) {
+                    VoiceMgr.playEvent('fgTrigger', { interrupt: false, fallbackSfx: null });
+                }
+                const winOverlay = View.getWinOverlay();
+                if (winOverlay) winOverlay.innerHTML = '';
+                View.clearScatterOverlays(true);
+
+                // 1. 壓暗所有非「胡」牌，並將全部「胡」置頂至雙層（光輪 840 < 胡牌面 860），避免被旁邊白牌或相鄰光輪遮擋
+                View.liftScattersUpToCol(GameConfig.mechanics.cols, {
+                    dimOthers: true,
+                    burst: true,
+                    isBigBurst: true
+                });
+
+                gui.updateMessage(`★ 恭喜觸發！獲得 ${spins} 次免費遊戲！★`, "style-blue", "anim-pop");
+                await View.wait(1400);
+
+                // 顯示 Free Game 宣告頁（可點擊「開始」立即進入，或 5 秒倒數自動開始）
+                const introModal = document.getElementById('fg-intro-modal');
+                const spinsEl = document.getElementById('fg-intro-spins');
+                const startBtn = document.getElementById('btn-fg-intro-start');
+                const countEl = document.getElementById('fg-intro-countdown');
+
+                if (spinsEl) spinsEl.innerText = spins;
+                if (introModal) introModal.classList.add('active');
+                // ★ 進入宣告頁：先暫停主遊戲 BGM，改播專屬宣告音樂 sfx_fg_intro.mp3
+                const bgmMainIntro = document.getElementById('bgm_main');
+                if (bgmMainIntro) { try { bgmMainIntro.pause(); } catch (e) {} }
+                VoiceMgr.playStinger('sfx_fg_intro_1', 0.85);
+                if (window.CoinManager) window.CoinManager.fire(40, 0.5);
+
+                await new Promise(resolve => {
+                    let sec = 5;
+                    let finished = false;
+                    if (countEl) countEl.innerText = sec;
+
+                    const done = () => {
+                        if (finished) return;
+                        finished = true;
+                        clearInterval(timer);
+                        if (startBtn) startBtn.removeEventListener('click', onClick);
+                        resolve();
+                    };
+
+                    const onClick = () => {
+                        window.AudioMgr.playSFX('click');
+                        done();
+                    };
+
+                    if (startBtn) startBtn.addEventListener('click', onClick);
+                    const timer = setInterval(() => {
+                        sec--;
+                        if (countEl) countEl.innerText = Math.max(0, sec);
+                        if (sec <= 0) done();
+                    }, 1000);
+                });
+
+                // 宣告頁關閉前先淡出宣告音樂並還原背景盤面（解除壓暗與置頂「胡」），避免免費遊戲第一幀殘留特效
+                VoiceMgr.stopStinger(220);
+                View.clearScatterOverlays(true);
+                if (introModal) introModal.classList.remove('active');
+                await View.wait(350);
+
+                document.getElementById('ui-message-bar').style.display = 'none';
+                document.body.classList.add('free-mode');
+                View.updateFreeSpinsUI(spins);
+                View.updateMultiplierBar(0, true);
+
+                crossfadeBackground('bg-main', 'bg-free');
+                window.AudioMgr.playBGM('free');
+                engine.startSpin();
+            },
+
+            onFreeGameEnd: async (totalWin) => {
+                const modal = document.getElementById('fg-end-modal');
+                const scoreEl = document.getElementById('fg-end-score');
+                const titleImg = document.getElementById('fg-title-img');
+                const titleText = document.getElementById('fg-end-title-text');
+                if (titleImg) titleImg.style.display = 'none';
+                if (titleText) titleText.style.display = 'block';
+                scoreEl.innerText = totalWin.toLocaleString('en-US', { minimumFractionDigits: 2 });
+
+                modal.classList.add('active');
+                let fountain = null;
+
+                // ★ 進入結算頁：先暫停免費遊戲 BGM，有贏分時播放專屬報獎音樂 sfx_fg_end.mp3
+                const bgmFreeEnd = document.getElementById('bgm_free');
+                if (bgmFreeEnd) { try { bgmFreeEnd.pause(); } catch (e) {} }
+
+                if (totalWin > 0) {
+                    VoiceMgr.playStinger('sfx_fg_end_1', 0.88);
+                    VoiceMgr.playEvent('totalWin', { interrupt: true });
+                }
+
+                if (totalWin >= engine.state.bet * 20) {
+                    fountain = setInterval(() => { window.CoinManager.fire(40, 0.5); }, 200);
+                    for (let i = 0; i < 50; i++) setTimeout(window.spawnConfetti, i * 40);
+                } else if (totalWin >= engine.state.bet * 5) {
+                    window.CoinManager.fire(100, 0.5);
+                    setTimeout(() => window.CoinManager.fire(80, 0.5), 600);
+                    window.spawnConfetti();
+                } else if (totalWin > 0) {
+                    window.CoinManager.fire(30, 0.5);
+                } else {
+                    window.AudioMgr.playSFX('click');
+                }
+
+                await View.wait(5000);
+                if (fountain) clearInterval(fountain);
+
+                VoiceMgr.stopStinger(250);
+                View.clearScatterOverlays(true);
+                modal.classList.remove('active');
+                document.body.classList.remove('free-mode');
+                document.getElementById('spin-icon').classList.remove('fast');
+                View.updateMultiplierBar(0, false);
+
+                window.AudioMgr.playBGM('main');
+                setTimeout(() => { crossfadeBackground('bg-free', 'bg-main'); }, 50);
+
+                if (gui.isAutoPlay) setTimeout(() => engine.startSpin(), 800);
+            },
+
+            onSpinComplete: () => {
+                document.getElementById('spin-icon').classList.remove('fast');
+                if (gui.isAutoPlay || engine.state.isFreeGame) {
+                    setTimeout(() => engine.startSpin(), 750);
+                }
+            }
+        });
+
+        // 接收大廳訊息 (沿用原架構)
+        window.addEventListener('message', (event) => {
+            const data = event.data;
+            if (data.type === 'initBalance') {
+                engine.state.credit = data.value;
+                document.getElementById('ui-credit').innerText = engine.state.credit.toLocaleString('en-US', { minimumFractionDigits: 2 });
+            } else if (data.type === 'updateSettings') {
+                VoiceMgr.sfxEnabled = (data.sfx !== false);
+                window.AudioMgr.updateSettings(data.music, data.sfx);
+            } else if (data.type === 'initPromoText') {
+                const promoContainer = document.getElementById('loading-promo-text');
+                if (data.text && promoContainer) {
+                    let lines = data.text.split(/\r?\n/);
+                    let html = '';
+                    if (lines.length > 0 && lines[0].trim() !== '') html += `<div class="promo-title">${lines[0]}</div>`;
+                    for (let i = 1; i < lines.length; i++) {
+                        let line = lines[i].trim();
+                        if (line !== '') {
+                            let parts = line.split(/\||｜/);
+                            if (parts.length > 1) html += `<div class="promo-item"><span style="color:#00ffff;">${parts[0]}</span>｜${parts[1]}</div>`;
+                            else html += `<div class="promo-item">${line}</div>`;
+                        }
+                    }
+                    promoContainer.innerHTML = html;
+                    promoContainer.style.opacity = '';
+                    promoContainer.style.animation = 'none';
+                    void promoContainer.offsetWidth;
+                    promoContainer.style.animation = 'fadeInPromo 1.5s ease-in forwards';
+                }
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (window.parent) window.parent.postMessage({ type: 'requestInitData' }, '*');
+
+            const preloadAssets = [
+                'fg_intro_bg.jpg', 'FGbg.jpg', 'WILD.png', 'SCATTER.png',
+                's1a.png', 's2a.png', 's3a.png', 's4a.png', 's5a.png', 's6a.png', 's7a.png', 's8a.png', 's9a.png'
+            ];
+            preloadAssets.forEach(src => { let img = new Image(); img.src = src; });
+
+            View.init();
+            WinVFX.init(); // ★ 初始化連線特效畫布
+            VoiceMgr.preload(); // ★ 僅在 VoiceConfig.useVoiceFiles = true 時預載語音檔
+            gui = new GUIController(engine);
+
+            // ★ 攔截 'scatter' 音效，改走 Web Audio API 獨立增益放大（解決銅鑼聲偏小問題）
+            if (window.AudioMgr && window.AudioMgr.playSFX) {
+                const originalPlaySFX = window.AudioMgr.playSFX;
+                window.AudioMgr.playSFX = function(sfxName) {
+                    if (sfxName === 'scatter') {
+                        VoiceMgr.playBoostedScatter();
+                        return;
+                    }
+                    return originalPlaySFX.call(window.AudioMgr, sfxName);
+                };
+            }
+
+            // 音效互斥鎖 (沿用原架構)
+            if (window.AudioMgr && window.AudioMgr.playBGM) {
+                const originalPlayBGM = window.AudioMgr.playBGM;
+                window.AudioMgr.playBGM = function(trackName) {
+                    const bgmMain = document.getElementById('bgm_main');
+                    const bgmFree = document.getElementById('bgm_free');
+                    if (trackName === 'main' && bgmFree) { bgmFree.pause(); bgmFree.currentTime = 0; }
+                    else if (trackName === 'free' && bgmMain) { bgmMain.pause(); bgmMain.currentTime = 0; }
+                    originalPlayBGM.call(window.AudioMgr, trackName);
+                    const bgmVol = VoiceConfig.bgmNormalVolume ?? 0.45;
+                    if (bgmMain) bgmMain.volume = bgmVol;
+                    if (bgmFree) bgmFree.volume = bgmVol;
+                };
+            }
+        });
+    </script>
+</body>
+</html>
