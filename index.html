@@ -1,13 +1,37 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Mahjong Ways 2</title>
     <style>
         /* --- 1. 基礎設定 (完全沿用原架構) --- */
-        html, body { margin: 0; padding: 0; width: 100%; height: 100vh; height: 100dvh; overflow: hidden; background-color: #000; touch-action: none; position: fixed; }
-        body { background-image: url('background.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat; display: flex; justify-content: center; align-items: center; font-family: 'Arial', sans-serif; user-select: none; -webkit-user-select: none; }
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #000;
+            touch-action: none;
+            position: fixed;
+        }
+
+        body {
+            background-image: url('background.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Arial', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
 
         .stage {
             position: relative;
@@ -21,11 +45,32 @@
             transition: opacity 0.5s ease-in;
             box-shadow: 0 0 18px rgba(0, 0, 0, 0.75);
         }
-        .stage.loaded { opacity: 1; }
+
+        .stage.loaded {
+            opacity: 1;
+        }
 
         /* --- 2. 載入過場 --- */
-        #loading-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100dvh; background-color: transparent; z-index: 9999; display: flex; justify-content: center; align-items: center; transition: opacity 0.5s ease-out; }
-        #loading-layer.hidden { opacity: 0; pointer-events: none; }
+        #loading-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            background-color: transparent;
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease-out;
+        }
+
+        #loading-layer.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
         .loading-container {
             position: relative;
             height: 100vh;
@@ -33,33 +78,185 @@
             aspect-ratio: 9/16;
             max-width: 100vw;
             max-height: calc(100vw * 16 / 9);
-            display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
         }
-        .loading-visual { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
-        .loading-bottom-ui { position: relative; z-index: 10; width: 70%; margin-bottom: 12%; display: flex; flex-direction: column; align-items: center; text-align: center; }
-        #btn-start-game { margin-top: 3vh; padding: 1.5vh 6vh; font-family: 'Arial Black', sans-serif; font-size: 2.8vh; color: #fff; background: linear-gradient(180deg, #ff4500, #8b0000); border: 2px solid #ffd700; border-radius: 50px; box-shadow: 0 0 20px rgba(255, 69, 0, 0.8), inset 0 0 10px rgba(255, 255, 0, 0.3); cursor: pointer; display: block; animation: pulseBtn 1.5s infinite; }
-        @keyframes pulseBtn { 0% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.05); filter: brightness(1.2); } 100% { transform: scale(1); filter: brightness(1); } }
 
-        #loading-promo-text { position: relative; z-index: 10; width: 85%; margin-bottom: 3vh; text-align: center; opacity: 0; animation: fadeInPromo 1.5s ease-in forwards; }
-        .promo-title { color: #ffffff; font-size: 2.3vh; font-family: 'Arial Black', sans-serif; margin-bottom: 1.5vh; text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 0 2px 0 #000, 2px 0 0 #000, 0 -2px 0 #000, -2px 0 0 #000, 3px 3px 5px rgba(0,0,0,0.9), 0 0 10px rgba(0,0,0,0.8); letter-spacing: 1px; }
-        .promo-item { color: #ffffff; font-size: 1.7vh; font-weight: 900; margin-bottom: 1.2vh; line-height: 1.5; text-align: left; display: inline-block; text-shadow: 1.5px 1.5px 0 #000, -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 0 1.5px 0 #000, 1.5px 0 0 #000, 0 -1.5px 0 #000, -1.5px 0 0 #000, 2px 2px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.8); }
-        @keyframes fadeInPromo { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+        .loading-visual {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+        }
+
+        .loading-bottom-ui {
+            position: relative;
+            z-index: 10;
+            width: 70%;
+            margin-bottom: 12%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        #btn-start-game {
+            margin-top: 3vh;
+            padding: 1.5vh 6vh;
+            font-family: 'Arial Black', sans-serif;
+            font-size: 2.8vh;
+            color: #fff;
+            background: linear-gradient(180deg, #ff4500, #8b0000);
+            border: 2px solid #ffd700;
+            border-radius: 50px;
+            box-shadow: 0 0 20px rgba(255, 69, 0, 0.8), inset 0 0 10px rgba(255, 255, 0, 0.3);
+            cursor: pointer;
+            display: block;
+            animation: pulseBtn 1.5s infinite;
+        }
+
+        @keyframes pulseBtn {
+            0% {
+                transform: scale(1);
+                filter: brightness(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+                filter: brightness(1.2);
+            }
+
+            100% {
+                transform: scale(1);
+                filter: brightness(1);
+            }
+        }
+
+        #loading-promo-text {
+            position: relative;
+            z-index: 10;
+            width: 85%;
+            margin-bottom: 3vh;
+            text-align: center;
+            opacity: 0;
+            animation: fadeInPromo 1.5s ease-in forwards;
+        }
+
+        .promo-title {
+            color: #ffffff;
+            font-size: 2.3vh;
+            font-family: 'Arial Black', sans-serif;
+            margin-bottom: 1.5vh;
+            text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 0 2px 0 #000, 2px 0 0 #000, 0 -2px 0 #000, -2px 0 0 #000, 3px 3px 5px rgba(0, 0, 0, 0.9), 0 0 10px rgba(0, 0, 0, 0.8);
+            letter-spacing: 1px;
+        }
+
+        .promo-item {
+            color: #ffffff;
+            font-size: 1.7vh;
+            font-weight: 900;
+            margin-bottom: 1.2vh;
+            line-height: 1.5;
+            text-align: left;
+            display: inline-block;
+            text-shadow: 1.5px 1.5px 0 #000, -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 0 1.5px 0 #000, 1.5px 0 0 #000, 0 -1.5px 0 #000, -1.5px 0 0 #000, 2px 2px 4px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.8);
+        }
+
+        @keyframes fadeInPromo {
+            0% {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
 
         /* --- 3. 遊戲內部與特效 --- */
-        .game-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; filter: brightness(1.0); }
-        .free-mode .game-bg { filter: brightness(1.0); }
-
-        /* ★ 已依需求取消 FG 呼吸燈特效 */
-        .fire-effect, .free-mode .fire-effect { display: none !important; opacity: 0 !important; animation: none !important; pointer-events: none; }
-        @keyframes goldPulse {
-            0% { box-shadow: inset 0 0 80px 20px rgba(255, 180, 0, 0.25); background-color: rgba(255, 200, 0, 0.04); }
-            100% { box-shadow: inset 0 0 150px 55px rgba(255, 215, 0, 0.5); background-color: rgba(255, 215, 0, 0.12); }
+        .game-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+            filter: brightness(1.0);
         }
 
-        .ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: url('UI.png'); background-size: 100% 100%; background-position: center; background-repeat: no-repeat; z-index: 1; pointer-events: none; }
-        #fg-mask { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.7); z-index: 2500; opacity: 0; pointer-events: none; transition: opacity 0.5s ease-in-out; }
-        #fg-mask.active { opacity: 1; pointer-events: auto; }
-        #coin-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2760; pointer-events: none; }
+        .free-mode .game-bg {
+            filter: brightness(1.0);
+        }
+
+        /* ★ 已依需求取消 FG 呼吸燈特效 */
+        .fire-effect,
+        .free-mode .fire-effect {
+            display: none !important;
+            opacity: 0 !important;
+            animation: none !important;
+            pointer-events: none;
+        }
+
+        @keyframes goldPulse {
+            0% {
+                box-shadow: inset 0 0 80px 20px rgba(255, 180, 0, 0.25);
+                background-color: rgba(255, 200, 0, 0.04);
+            }
+
+            100% {
+                box-shadow: inset 0 0 150px 55px rgba(255, 215, 0, 0.5);
+                background-color: rgba(255, 215, 0, 0.12);
+            }
+        }
+
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('UI.png');
+            background-size: 100% 100%;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #fg-mask {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 2500;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        #fg-mask.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #coin-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2760;
+            pointer-events: none;
+        }
 
         /* 連線翻牌噴金幣與閃光專用層（位於盤面正上方、訊息條下方） */
         #win-vfx-canvas {
@@ -73,9 +270,30 @@
         }
 
         /* ★ 鎖定原本 GUI 按鈕位置與大小 ★ */
-        .phone-button { position: absolute; left: 2%; top: 1.0%; width: 8.5%; cursor: pointer; z-index: 950; transition: transform 0.1s; }
-        .buy-button { position: absolute; left: 2%; top: 8.5%; width: 12.5%; cursor: pointer; z-index: 900; transition: transform 0.1s; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.6)); }
-        .free-mode .buy-button { display: none; }
+        .phone-button {
+            position: absolute;
+            left: 2%;
+            top: 1.0%;
+            width: 8.5%;
+            cursor: pointer;
+            z-index: 950;
+            transition: transform 0.1s;
+        }
+
+        .buy-button {
+            position: absolute;
+            left: 2%;
+            top: 8.5%;
+            width: 12.5%;
+            cursor: pointer;
+            z-index: 900;
+            transition: transform 0.1s;
+            filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.6));
+        }
+
+        .free-mode .buy-button {
+            display: none;
+        }
 
         /* --- 4. 捲軸與 4-5-5-5-4 麻將盤面系統 (鎖定在原本 reel-viewport 範圍內) --- */
         .reel-viewport {
@@ -83,7 +301,8 @@
             top: 2.5%;
             left: 0;
             width: 100%;
-            height: 68%;           /* ★ 原本 67%，放大約 5% */
+            height: 68%;
+            /* ★ 原本 67%，放大約 5% */
             overflow: hidden;
             z-index: 10;
             display: flex;
@@ -93,20 +312,27 @@
 
         /* 內嵌式連消倍數條 (不影響外層 UI.png) */
         #mw-mul-bar {
-            position: relative;      /* ★ 加上這行 */
-            top: -0.5vh;             /* ★ 加上這行：數字越負越往「上」（例如 -0.5vh ~ -1.2vh，或改用 -6px） */
-            width: 68%;              /* 對應底板中間 4 個綠格的總寬度（可視情況微調 64%~72%） */
+            position: relative;
+            /* ★ 加上這行 */
+            top: -0.5vh;
+            /* ★ 加上這行：數字越負越往「上」（例如 -0.5vh ~ -1.2vh，或改用 -6px） */
+            width: 68%;
+            /* 對應底板中間 4 個綠格的總寬度（可視情況微調 64%~72%） */
             height: 11%;
             margin-bottom: 1.5%;
             display: grid;
-            grid-template-columns: repeat(4, 1fr); /* 強制均分成 4 格 */
+            grid-template-columns: repeat(4, 1fr);
+            /* 強制均分成 4 格 */
             align-items: center;
             justify-items: center;
-            background: transparent; /* ★ 移除黑色底 */
-            border: none;            /* ★ 移除預設外框 */
+            background: transparent;
+            /* ★ 移除黑色底 */
+            border: none;
+            /* ★ 移除預設外框 */
             box-sizing: border-box;
             z-index: 30;
         }
+
         .mul-step {
             font-family: 'Arial Black', sans-serif;
             font-size: 3.75vh;
@@ -118,6 +344,7 @@
             border-radius: 8px;
             transition: all 0.25s ease;
         }
+
         .mul-step.active {
             color: #fff200;
             background: transparent;
@@ -125,6 +352,7 @@
             transform: scale(1.16);
             text-shadow: 0 0 10px #ffae00, 0 0 18px #ff6600, 2px 2px 2px #000;
         }
+
         .free-mode .mul-step.active {
             color: #ffffff;
             background: transparent;
@@ -133,13 +361,17 @@
         }
 
         .grid-container {
-            position: relative;     /* ★ 提供 #win-overlay 置頂層絕對定位基準 */
-            width: 94%;             /* ★ 原本 96%，放大約 4.2%～5% */
+            position: relative;
+            /* ★ 提供 #win-overlay 置頂層絕對定位基準 */
+            width: 94%;
+            /* ★ 原本 96%，放大約 4.2%～5% */
             height: 87.5%;
-            margin: -8px auto 0 auto; /* ★ 原本 -5px，數字越負越往上移*/
+            margin: -8px auto 0 auto;
+            /* ★ 原本 -5px，數字越負越往上移*/
             display: flex;
             justify-content: center;
         }
+
         .column {
             position: relative;
             width: 19.8%;
@@ -150,23 +382,43 @@
         }
 
         /* === 1. 核心規則：左壓右 (由左至右遞減 z-index) === */
-        #col-0 { z-index: 50; }
-        #col-1 { z-index: 40; }
-        #col-2 { z-index: 30; }
-        #col-3 { z-index: 20; }
-        #col-4 { z-index: 10; }
+        #col-0 {
+            z-index: 50;
+        }
+
+        #col-1 {
+            z-index: 40;
+        }
+
+        #col-2 {
+            z-index: 30;
+        }
+
+        #col-3 {
+            z-index: 20;
+        }
+
+        #col-4 {
+            z-index: 10;
+        }
 
         /* === 2. 放行左右重疊，同時保持上下滾輪裁切與 3D 翻牌透視 === */
         .grid-container {
-            justify-content: center; /* 改置中排列，方便用負邊距控制咬合程度 */
+            justify-content: center;
+            /* 改置中排列，方便用負邊距控制咬合程度 */
         }
 
         .column {
-            width: 20.0%;            /* 略大於 20%，讓 5 軸牌面緊密相靠 */
-            margin-left: -1.2%;      /* 負值越大，左牌壓住右牌的幅度越明顯 */
-            overflow: visible;       /* 避免左牌邊緣被自身欄位切斷 */
-            clip-path: inset(0% -70% 0% -70%); /* 只裁切上下，允許左右重疊與放大後的胡光暈 */
-            perspective: 600px;      /* ★ 3D 翻牌透視 */
+            width: 20.0%;
+            /* 略大於 20%，讓 5 軸牌面緊密相靠 */
+            margin-left: -1.2%;
+            /* 負值越大，左牌壓住右牌的幅度越明顯 */
+            overflow: visible;
+            /* 避免左牌邊緣被自身欄位切斷 */
+            clip-path: inset(0% -70% 0% -70%);
+            /* 只裁切上下，允許左右重疊與放大後的胡光暈 */
+            perspective: 600px;
+            /* ★ 3D 翻牌透視 */
         }
 
         .column:first-child {
@@ -182,11 +434,13 @@
         #win-overlay {
             position: absolute;
             inset: 0;
-            z-index: 900; /* 高於 #col-0(50) ~ #col-4(10)，仍位於 .reel-viewport(10) 內，不會蓋住 #win-vfx-canvas(450) 與訊息條(600) */
+            z-index: 900;
+            /* 高於 #col-0(50) ~ #col-4(10)，仍位於 .reel-viewport(10) 內，不會蓋住 #win-vfx-canvas(450) 與訊息條(600) */
             pointer-events: none;
             overflow: visible;
         }
-        #win-overlay > .symbol {
+
+        #win-overlay>.symbol {
             position: absolute;
             margin: 0;
             transition: none !important;
@@ -200,6 +454,7 @@
             pointer-events: none;
             overflow: visible;
         }
+
         #scatter-tile-overlay {
             position: absolute;
             inset: 0;
@@ -207,21 +462,25 @@
             pointer-events: none;
             overflow: visible;
         }
+
         .sym-scatter.is-lifted-hidden {
             visibility: hidden !important;
             opacity: 0 !important;
         }
+
         .scatter-aura-mirror {
             position: absolute;
             pointer-events: none;
             overflow: visible;
             animation: scatterAuraPulse 0.42s ease-in-out infinite alternate;
         }
+
         .scatter-aura-mirror.with-slam {
             animation:
                 scatterAuraSlam 0.42s cubic-bezier(0.22, 1, 0.36, 1),
                 scatterAuraPulse 0.42s ease-in-out 0.42s infinite alternate;
         }
+
         .scatter-aura-mirror .aura-ring {
             position: absolute;
             top: 50%;
@@ -229,27 +488,29 @@
             aspect-ratio: 1 / 1;
             transform: translate(-50%, -50%);
             border-radius: 50%;
-            opacity: 0.5; /* 維持雙層各 50% 透明度 */
-            background: repeating-conic-gradient(
-                from 0deg,
-                rgba(255, 240, 130, 0.88) 0deg 14deg,
-                rgba(255, 110, 0, 0.42) 14deg 28deg,
-                transparent 28deg 45deg
-            );
-            -webkit-mask-image: radial-gradient(circle closest-side, rgba(0,0,0,1) 46%, rgba(0,0,0,0.82) 66%, rgba(0,0,0,0) 100%);
-            mask-image: radial-gradient(circle closest-side, rgba(0,0,0,1) 46%, rgba(0,0,0,0.82) 66%, rgba(0,0,0,0) 100%);
+            opacity: 0.5;
+            /* 維持雙層各 50% 透明度 */
+            background: repeating-conic-gradient(from 0deg,
+                    rgba(255, 240, 130, 0.88) 0deg 14deg,
+                    rgba(255, 110, 0, 0.42) 14deg 28deg,
+                    transparent 28deg 45deg);
+            -webkit-mask-image: radial-gradient(circle closest-side, rgba(0, 0, 0, 1) 46%, rgba(0, 0, 0, 0.82) 66%, rgba(0, 0, 0, 0) 100%);
+            mask-image: radial-gradient(circle closest-side, rgba(0, 0, 0, 1) 46%, rgba(0, 0, 0, 0.82) 66%, rgba(0, 0, 0, 0) 100%);
             pointer-events: none;
         }
+
         .scatter-aura-mirror .aura-cw {
             width: 205%;
             animation: scatterAuraSpinCW 3.2s linear infinite;
             z-index: 0;
         }
+
         .scatter-aura-mirror .aura-ccw {
             width: 164%;
             animation: scatterAuraSpinCCW 3.2s linear infinite;
             z-index: 1;
         }
+
         .scatter-tile-mirror {
             position: absolute;
             background-image: url('SCATTER.png');
@@ -259,32 +520,58 @@
             pointer-events: none;
             animation: scatterHotPulse 0.42s ease-in-out infinite alternate;
         }
+
         .scatter-tile-mirror.with-slam {
             animation:
                 scatterLandSlam 0.42s cubic-bezier(0.22, 1, 0.36, 1),
                 scatterHotPulse 0.42s ease-in-out 0.42s infinite alternate;
         }
+
         @keyframes scatterAuraSlam {
-            0%   { transform: scale(0.75) translateY(-10%); }
-            40%  { transform: scale(1.30) translateY(0%); }
-            72%  { transform: scale(0.95); }
-            100% { transform: scale(1); }
+            0% {
+                transform: scale(0.75) translateY(-10%);
+            }
+
+            40% {
+                transform: scale(1.30) translateY(0%);
+            }
+
+            72% {
+                transform: scale(0.95);
+            }
+
+            100% {
+                transform: scale(1);
+            }
         }
+
         @keyframes scatterAuraPulse {
-            0%   { transform: scale(1.04); }
-            100% { transform: scale(1.18); }
+            0% {
+                transform: scale(1.04);
+            }
+
+            100% {
+                transform: scale(1.18);
+            }
         }
 
         .reel-strip {
-            position: absolute; bottom: 0; left: 0; width: 100%;
-            display: flex; flex-direction: column-reverse;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column-reverse;
             will-change: transform;
             transform: translate3d(0, 0, 0);
             backface-visibility: hidden;
             perspective: 1000px;
             z-index: 5;
         }
-        .reel-strip.moving { transition: transform 1.6s cubic-bezier(0.45, 0.05, 0.55, 0.95); }
+
+        .reel-strip.moving {
+            transition: transform 1.6s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+        }
 
         /* 1. 必改：鎖死原圖長寬比，解除壓扁 */
         .symbol {
@@ -296,36 +583,78 @@
             z-index: 10;
             box-sizing: border-box;
         }
-        .reel-strip .symbol { flex: 1; height: auto; min-height: 0; position: relative; }
+
+        .reel-strip .symbol {
+            flex: 1;
+            height: auto;
+            min-height: 0;
+            position: relative;
+        }
 
         /* 5 軸皆維持統一單格高度 (20%)，外層 4 格軸自動上下置中形成 4-5-5-5-4 交錯感 */
-        .column > .symbol {
+        .column>.symbol {
             position: absolute;
-            height: calc(20% + 3px); /* ★ 原本 +3px，數字越大上下越靠攏（例如 +6px、+8px） */
+            height: calc(20% + 3px);
+            /* ★ 原本 +3px，數字越大上下越靠攏（例如 +6px、+8px） */
             left: 0;
             transition: transform 0.38s cubic-bezier(0.5, 0, 0.2, 1.25);
         }
 
         /* 5 格軸 (col 1, 2, 3) */
-        .column[data-rows="5"] > .symbol[data-row="0"] { bottom: 0%; }
-        .column[data-rows="5"] > .symbol[data-row="1"] { bottom: 20%; }
-        .column[data-rows="5"] > .symbol[data-row="2"] { bottom: 40%; }
-        .column[data-rows="5"] > .symbol[data-row="3"] { bottom: 60%; }
-        .column[data-rows="5"] > .symbol[data-row="4"] { bottom: 80%; }
+        .column[data-rows="5"]>.symbol[data-row="0"] {
+            bottom: 0%;
+        }
+
+        .column[data-rows="5"]>.symbol[data-row="1"] {
+            bottom: 20%;
+        }
+
+        .column[data-rows="5"]>.symbol[data-row="2"] {
+            bottom: 40%;
+        }
+
+        .column[data-rows="5"]>.symbol[data-row="3"] {
+            bottom: 60%;
+        }
+
+        .column[data-rows="5"]>.symbol[data-row="4"] {
+            bottom: 80%;
+        }
 
         /* 4 格軸 (col 0, 4) — 單格同高，上下各留 10% 置中 */
-        .column[data-rows="4"] > .symbol[data-row="0"] { bottom: 10%; }
-        .column[data-rows="4"] > .symbol[data-row="1"] { bottom: 30%; }
-        .column[data-rows="4"] > .symbol[data-row="2"] { bottom: 50%; }
-        .column[data-rows="4"] > .symbol[data-row="3"] { bottom: 70%; }
+        .column[data-rows="4"]>.symbol[data-row="0"] {
+            bottom: 10%;
+        }
+
+        .column[data-rows="4"]>.symbol[data-row="1"] {
+            bottom: 30%;
+        }
+
+        .column[data-rows="4"]>.symbol[data-row="2"] {
+            bottom: 50%;
+        }
+
+        .column[data-rows="4"]>.symbol[data-row="3"] {
+            bottom: 70%;
+        }
 
         /* ★ 刪除原本的 .sym-gold::before 黃色遮罩，改為可選的微弱金光（不需要光暈也可以直接整段刪掉） */
         .sym-gold {
             filter: drop-shadow(0 0 6px rgba(255, 215, 0, 0.65));
         }
 
-        .sym-wild { background-image: url('WILD.png'); z-index: 180 !important; filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.9)); }
-        .sym-scatter { background-image: none; z-index: 200 !important; filter: drop-shadow(0 0 10px rgba(255, 80, 0, 0.85)); }
+        .sym-wild {
+            background-image: url('WILD.png');
+            z-index: 180 !important;
+            filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.9));
+        }
+
+        .sym-scatter {
+            background-image: none;
+            z-index: 200 !important;
+            filter: drop-shadow(0 0 10px rgba(255, 80, 0, 0.85));
+        }
+
         .sym-scatter::after {
             content: '';
             position: absolute;
@@ -337,21 +666,43 @@
             z-index: 2;
             pointer-events: none;
         }
-        .sym-scatter.active { animation: wildPop 0.8s ease-in-out infinite alternate; z-index: 800 !important; }
-        @keyframes wildPop { 0% { transform: scale(1); filter: brightness(1); } 100% { transform: scale(1.15); filter: brightness(1.4); } }
+
+        .sym-scatter.active {
+            animation: wildPop 0.8s ease-in-out infinite alternate;
+            z-index: 800 !important;
+        }
+
+        @keyframes wildPop {
+            0% {
+                transform: scale(1);
+                filter: brightness(1);
+            }
+
+            100% {
+                transform: scale(1.15);
+                filter: brightness(1.4);
+            }
+        }
 
         /* === 雙 SCATTER 聽牌 (Anticipation) 實機還原版：金橘火焰光框 + 壓暗焦點 + 連續快轉 === */
         /* 2 個「胡」尚未停妥前：維持自然轉速（10 格 / 1.15s），不提前加速破梗；開出 2 個胡聽牌後才切 loop-fast */
         .reel-strip.loop-normal {
             animation: reelLoopDown 1.15s linear infinite;
         }
+
         /* 出了第 2 個「胡」之後，輪到聽牌期間才切高速 */
         .reel-strip.loop-fast {
             animation: reelLoopDown 0.34s linear infinite;
         }
+
         @keyframes reelLoopDown {
-            0%   { transform: translate3d(0, 0%, 0); }
-            100% { transform: translate3d(0, 50%, 0); }
+            0% {
+                transform: translate3d(0, 0%, 0);
+            }
+
+            100% {
+                transform: translate3d(0, 50%, 0);
+            }
         }
 
         .column.is-anticipation {
@@ -381,26 +732,27 @@
             overflow: hidden;
             animation: antFrameBreath 0.24s ease-in-out infinite alternate;
         }
-        .column[data-rows="4"] > .anticipation-frame {
+
+        .column[data-rows="4"]>.anticipation-frame {
             top: 10%;
             bottom: 10%;
         }
+
         /* 上下奔流的火焰金光條紋 */
         .anticipation-frame::before {
             content: '';
             position: absolute;
             inset: -100% 0 0 0;
             background:
-                repeating-linear-gradient(
-                    180deg,
+                repeating-linear-gradient(180deg,
                     transparent 0%,
                     rgba(255, 248, 180, 0.55) 6%,
                     rgba(255, 130, 0, 0.32) 13%,
-                    transparent 22%
-                );
+                    transparent 22%);
             mix-blend-mode: screen;
             animation: antStreamFlow 0.36s linear infinite;
         }
+
         /* 上下端點耀眼高光點 */
         .anticipation-frame::after {
             content: '';
@@ -412,6 +764,7 @@
             mix-blend-mode: screen;
             pointer-events: none;
         }
+
         @keyframes antFrameBreath {
             0% {
                 border-color: #ffd54f;
@@ -421,6 +774,7 @@
                     0 0 12px rgba(255, 190, 30, 0.9),
                     0 0 26px rgba(255, 80, 0, 0.75);
             }
+
             100% {
                 border-color: #ffffff;
                 box-shadow:
@@ -431,17 +785,38 @@
                     0 0 60px rgba(255, 35, 0, 0.65);
             }
         }
+
         @keyframes antStreamFlow {
-            0%   { transform: translateY(0%); }
-            100% { transform: translateY(50%); }
+            0% {
+                transform: translateY(0%);
+            }
+
+            100% {
+                transform: translateY(50%);
+            }
         }
 
         /* 「胡」字 (SCATTER) 專屬落地重擊彈跳 */
         @keyframes scatterLandSlam {
-            0%   { transform: scale(0.75) translateY(-10%); filter: brightness(1.8) drop-shadow(0 0 22px #fff299); }
-            40%  { transform: scale(1.30) translateY(0%); filter: brightness(1.6) drop-shadow(0 0 26px #ff8800); }
-            72%  { transform: scale(0.95); filter: brightness(1.2) drop-shadow(0 0 14px #ff5500); }
-            100% { transform: scale(1); filter: brightness(1.05) drop-shadow(0 0 10px rgba(255, 80, 0, 0.9)); }
+            0% {
+                transform: scale(0.75) translateY(-10%);
+                filter: brightness(1.8) drop-shadow(0 0 22px #fff299);
+            }
+
+            40% {
+                transform: scale(1.30) translateY(0%);
+                filter: brightness(1.6) drop-shadow(0 0 26px #ff8800);
+            }
+
+            72% {
+                transform: scale(0.95);
+                filter: brightness(1.2) drop-shadow(0 0 14px #ff5500);
+            }
+
+            100% {
+                transform: scale(1);
+                filter: brightness(1.05) drop-shadow(0 0 10px rgba(255, 80, 0, 0.9));
+            }
         }
 
         /* 聽牌期間＆觸發 FG 時：「胡」字背後雙層反向旋轉光輪（均降透明度至 50%，墊在 ::after 牌面底下不遮字） */
@@ -451,14 +826,16 @@
             overflow: visible !important;
             animation: scatterHotPulse 0.42s ease-in-out infinite alternate !important;
         }
+
         /* 內層光輪 DOM 預設隱藏，僅在聽牌／觸發 FG 時顯示 */
-        .sym-scatter > .scatter-aura-inner {
+        .sym-scatter>.scatter-aura-inner {
             display: none;
         }
+
         .sym-scatter.anticipation-hot::before,
         .sym-scatter.active::before,
-        .sym-scatter.anticipation-hot > .scatter-aura-inner,
-        .sym-scatter.active > .scatter-aura-inner {
+        .sym-scatter.anticipation-hot>.scatter-aura-inner,
+        .sym-scatter.active>.scatter-aura-inner {
             content: '';
             display: block;
             position: absolute;
@@ -467,17 +844,17 @@
             aspect-ratio: 1 / 1;
             transform: translate(-50%, -50%);
             border-radius: 50%;
-            opacity: 0.5; /* ★ 兩層光芒皆降低透明度 50% */
-            background: repeating-conic-gradient(
-                from 0deg,
-                rgba(255, 240, 130, 0.88) 0deg 14deg,
-                rgba(255, 110, 0, 0.42) 14deg 28deg,
-                transparent 28deg 45deg
-            );
-            -webkit-mask-image: radial-gradient(circle closest-side, rgba(0,0,0,1) 46%, rgba(0,0,0,0.82) 66%, rgba(0,0,0,0) 100%);
-            mask-image: radial-gradient(circle closest-side, rgba(0,0,0,1) 46%, rgba(0,0,0,0.82) 66%, rgba(0,0,0,0) 100%);
+            opacity: 0.5;
+            /* ★ 兩層光芒皆降低透明度 50% */
+            background: repeating-conic-gradient(from 0deg,
+                    rgba(255, 240, 130, 0.88) 0deg 14deg,
+                    rgba(255, 110, 0, 0.42) 14deg 28deg,
+                    transparent 28deg 45deg);
+            -webkit-mask-image: radial-gradient(circle closest-side, rgba(0, 0, 0, 1) 46%, rgba(0, 0, 0, 0.82) 66%, rgba(0, 0, 0, 0) 100%);
+            mask-image: radial-gradient(circle closest-side, rgba(0, 0, 0, 1) 46%, rgba(0, 0, 0, 0.82) 66%, rgba(0, 0, 0, 0) 100%);
             pointer-events: none;
         }
+
         /* 外層光芒：原尺寸 205%，順時鐘旋轉（3.2s） */
         .sym-scatter.anticipation-hot::before,
         .sym-scatter.active::before {
@@ -485,24 +862,45 @@
             animation: scatterAuraSpinCW 3.2s linear infinite;
             z-index: 0;
         }
+
         /* 內層光芒：縮小至 80%（205% × 0.8 = 164%），同速逆時鐘旋轉（3.2s） */
-        .sym-scatter.anticipation-hot > .scatter-aura-inner,
-        .sym-scatter.active > .scatter-aura-inner {
+        .sym-scatter.anticipation-hot>.scatter-aura-inner,
+        .sym-scatter.active>.scatter-aura-inner {
             width: 164%;
             animation: scatterAuraSpinCCW 3.2s linear infinite;
             z-index: 1;
         }
+
         @keyframes scatterAuraSpinCW {
-            from { transform: translate(-50%, -50%) rotate(0deg); }
-            to   { transform: translate(-50%, -50%) rotate(360deg); }
+            from {
+                transform: translate(-50%, -50%) rotate(0deg);
+            }
+
+            to {
+                transform: translate(-50%, -50%) rotate(360deg);
+            }
         }
+
         @keyframes scatterAuraSpinCCW {
-            from { transform: translate(-50%, -50%) rotate(0deg); }
-            to   { transform: translate(-50%, -50%) rotate(-360deg); }
+            from {
+                transform: translate(-50%, -50%) rotate(0deg);
+            }
+
+            to {
+                transform: translate(-50%, -50%) rotate(-360deg);
+            }
         }
+
         @keyframes scatterHotPulse {
-            0%   { transform: scale(1.04); filter: brightness(1.22) drop-shadow(0 0 12px #ffae00) drop-shadow(0 0 22px #ff3300); }
-            100% { transform: scale(1.18); filter: brightness(1.55) drop-shadow(0 0 20px #fff299) drop-shadow(0 0 36px #ff2200); }
+            0% {
+                transform: scale(1.04);
+                filter: brightness(1.22) drop-shadow(0 0 12px #ffae00) drop-shadow(0 0 22px #ff3300);
+            }
+
+            100% {
+                transform: scale(1.18);
+                filter: brightness(1.55) drop-shadow(0 0 20px #fff299) drop-shadow(0 0 36px #ff2200);
+            }
         }
 
         /* === 連線成功強化特效：暗場聚光 + 掃光 + 3D 翻牌 === */
@@ -511,7 +909,23 @@
             transition: filter 0.18s ease;
         }
 
-        @keyframes winAction { 0% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.12); filter: brightness(1.35) drop-shadow(0 0 10px #ffd700); } 100% { transform: scale(1); filter: brightness(1); } }
+        @keyframes winAction {
+            0% {
+                transform: scale(1);
+                filter: brightness(1);
+            }
+
+            50% {
+                transform: scale(1.12);
+                filter: brightness(1.35) drop-shadow(0 0 10px #ffd700);
+            }
+
+            100% {
+                transform: scale(1);
+                filter: brightness(1);
+            }
+        }
+
         .anim-win {
             animation: winAction 0.8s ease-in-out infinite;
             z-index: 300 !important;
@@ -519,6 +933,7 @@
             overflow: hidden;
             border-radius: 10px;
         }
+
         .symbol.anim-win::after {
             content: '';
             position: absolute;
@@ -531,15 +946,22 @@
             animation: winSheen 0.55s ease-out forwards;
             pointer-events: none;
         }
+
         @keyframes winSheen {
-            0% { left: -130%; }
-            100% { left: 160%; }
+            0% {
+                left: -130%;
+            }
+
+            100% {
+                left: 160%;
+            }
         }
 
         /* === CSS 3D 切片堆疊麻將（無縫圓角厚度、前象牙白＋後亮金黃、往左翻） === */
         .symbol.flip-3d-host {
             background-image: none !important;
-            filter: none !important; /* ★ 避免 WILD 等符號的 drop-shadow 干擾 3D */
+            filter: none !important;
+            /* ★ 避免 WILD 等符號的 drop-shadow 干擾 3D */
             overflow: visible !important;
             perspective: 750px;
             z-index: 360 !important;
@@ -547,17 +969,20 @@
         }
 
         .tile-3d-stack {
-            --tile-depth: 3.6vh;     /* ★ 牌身厚度已增加 50%（2.4vh → 3.6vh） */
+            --tile-depth: 3.6vh;
+            /* ★ 牌身厚度已增加 50%（2.4vh → 3.6vh） */
             position: absolute;
             inset: 0;
             transform-style: preserve-3d;
             -webkit-transform-style: preserve-3d;
-            will-change: transform;  /* ★ 關鍵修正：不可寫 opacity，否則 Chrome 會強制壓扁成 2D */
+            will-change: transform;
+            /* ★ 關鍵修正：不可寫 opacity，否則 Chrome 會強制壓扁成 2D */
         }
 
         .tile-layer {
             position: absolute;
-            inset: 4% 6%;            /* ★ 內縮貼合麻將實體邊緣，正面時不會露出黃色外包框 */
+            inset: 4% 6%;
+            /* ★ 內縮貼合麻將實體邊緣，正面時不會露出黃色外包框 */
             border-radius: 13%;
             box-sizing: border-box;
             pointer-events: none;
@@ -601,6 +1026,7 @@
             background: linear-gradient(160deg, #fff6b8 0%, #f7c52e 55%, #c98600 100%);
             border-color: rgba(255, 235, 140, 0.65);
         }
+
         .tile-3d-stack.is-gold .tile-slice-yellow {
             background: linear-gradient(160deg, #ffe066 0%, #e69d00 52%, #a86200 100%);
             border-color: rgba(185, 110, 0, 0.65);
@@ -609,48 +1035,163 @@
         /* ★ 關鍵修正：preserve-3d 元素上不可放 filter 或 opacity，否則瀏覽器會強制壓扁成 2D ★ */
         /* 一般中獎牌：只動 transform，保留完整 3D 厚度，往左翻露出白黃側面與黃背 */
         @keyframes tile3DFlipOut {
-            0%   { transform: scale(1.04) rotateY(0deg); }
-            42%  { transform: scale(1.15) rotateY(-90deg); }
-            78%  { transform: scale(1.08) rotateY(-180deg); }
-            100% { transform: scale(0.78) rotateY(-210deg); }
+            0% {
+                transform: scale(1.04) rotateY(0deg);
+            }
+
+            42% {
+                transform: scale(1.15) rotateY(-90deg);
+            }
+
+            78% {
+                transform: scale(1.08) rotateY(-180deg);
+            }
+
+            100% {
+                transform: scale(0.78) rotateY(-210deg);
+            }
         }
+
         .anim-3d-flip-out {
             animation: tile3DFlipOut 0.37s cubic-bezier(0.32, 0.05, 0.65, 1) forwards !important;
         }
 
         /* 淡出交給外層 .flip-3d-host（不影響內層 preserve-3d） */
         @keyframes hostFadeOut {
-            0%, 74% { opacity: 1; }
-            100%    { opacity: 0; }
+
+            0%,
+            74% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0;
+            }
         }
+
         .flip-3d-host.is-fading-out {
             animation: hostFadeOut 0.37s linear forwards !important;
         }
 
         /* 金色麻將：只動 transform，往左翻一圈露出完整 3D 厚度並變身百搭 */
         @keyframes tile3DGoldFlip {
-            0%   { transform: scale(1.04) rotateY(0deg); }
-            28%  { transform: scale(1.20) rotateY(-90deg); }
-            50%  { transform: scale(1.24) rotateY(-180deg); }
-            78%  { transform: scale(1.12) rotateY(-270deg); }
-            100% { transform: scale(1)    rotateY(-360deg); }
+            0% {
+                transform: scale(1.04) rotateY(0deg);
+            }
+
+            28% {
+                transform: scale(1.20) rotateY(-90deg);
+            }
+
+            50% {
+                transform: scale(1.24) rotateY(-180deg);
+            }
+
+            78% {
+                transform: scale(1.12) rotateY(-270deg);
+            }
+
+            100% {
+                transform: scale(1) rotateY(-360deg);
+            }
         }
+
         .anim-3d-gold-flip {
             animation: tile3DGoldFlip 0.40s cubic-bezier(0.25, 0.85, 0.35, 1) forwards !important;
         }
 
-        @keyframes landBounce { 0% { transform: translateY(-7.5%); opacity: 1; } 50% { transform: translateY(6%); } 75% { transform: translateY(-2%); } 100% { transform: translateY(0); } }
+        @keyframes landBounce {
+            0% {
+                transform: translateY(-7.5%);
+                opacity: 1;
+            }
 
-        .confetti { position: absolute; top: -5%; width: 1.5vh; height: 1.5vh; z-index: 2900; pointer-events: none; animation: fallDown linear forwards; }
-        @keyframes fallDown { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+            50% {
+                transform: translateY(6%);
+            }
+
+            75% {
+                transform: translateY(-2%);
+            }
+
+            100% {
+                transform: translateY(0);
+            }
+        }
+
+        .confetti {
+            position: absolute;
+            top: -5%;
+            width: 1.5vh;
+            height: 1.5vh;
+            z-index: 2900;
+            pointer-events: none;
+            animation: fallDown linear forwards;
+        }
+
+        @keyframes fallDown {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+
+            80% {
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(110vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
 
         /* --- 5. UI 字體與數值面板 (完全鎖定原座標) --- */
-        .value-text { color: #fff; font-weight: 900; font-family: 'Arial Black', sans-serif; text-shadow: 2px 2px 2px #000; position: absolute; z-index: 500; pointer-events: none; white-space: nowrap; }
-        #ui-credit { bottom: 7.6%; left: 16%; transform: translateX(-50%); font-size: 2.2vh; text-align: center; }
-        #ui-bet { bottom: 7.6%; right: 14%; transform: translateX(50%); font-size: 2.2vh; text-align: center; }
-        #ui-win { bottom: 3.3%; left: 38%; margin-left: 1.5vh; font-size: 3.5vh; color: #fff; text-shadow: 0 0 10px #ffcc00, 2px 2px 0 #000; }
+        .value-text {
+            color: #fff;
+            font-weight: 900;
+            font-family: 'Arial Black', sans-serif;
+            text-shadow: 2px 2px 2px #000;
+            position: absolute;
+            z-index: 500;
+            pointer-events: none;
+            white-space: nowrap;
+        }
 
-        #ui-multiplier { display: none; font-size: 2.5vh; color: #00FFFF; text-shadow: 0 0 10px #0000FF; bottom: 18%; right: 5%; position: absolute; z-index: 500; }
+        #ui-credit {
+            bottom: 7.6%;
+            left: 16%;
+            transform: translateX(-50%);
+            font-size: 2.2vh;
+            text-align: center;
+        }
+
+        #ui-bet {
+            bottom: 7.6%;
+            right: 14%;
+            transform: translateX(50%);
+            font-size: 2.2vh;
+            text-align: center;
+        }
+
+        #ui-win {
+            bottom: 3.3%;
+            left: 38%;
+            margin-left: 1.5vh;
+            font-size: 3.5vh;
+            color: #fff;
+            text-shadow: 0 0 10px #ffcc00, 2px 2px 0 #000;
+        }
+
+        #ui-multiplier {
+            display: none;
+            font-size: 2.5vh;
+            color: #00FFFF;
+            text-shadow: 0 0 10px #0000FF;
+            bottom: 18%;
+            right: 5%;
+            position: absolute;
+            z-index: 500;
+        }
 
         /* ★ 免費遊戲限定：左下角空白處「剩餘免費旋轉次數 : N」（還原《麻將胡了2》金橘立體字風格） */
         #ui-free-spins {
@@ -664,11 +1205,14 @@
             align-items: center;
             gap: 0.45vh;
             transform: scale(1.15);
-            transform-origin: left bottom; /* 以左下角為基準縮放，位置比較不會跑掉 */
+            transform-origin: left bottom;
+            /* 以左下角為基準縮放，位置比較不會跑掉 */
         }
+
         .free-mode #ui-free-spins {
             display: flex;
         }
+
         .fg-spins-label {
             font-family: 'Microsoft JhengHei', 'PingFang TC', 'Arial Black', sans-serif;
             font-size: 2.05vh;
@@ -684,6 +1228,7 @@
                 0 0.35vh 0.7vh rgba(0, 0, 0, 0.85),
                 0 0 0.9vh rgba(255, 180, 0, 0.6);
         }
+
         .fg-spins-colon {
             font-family: 'Arial Black', sans-serif;
             font-size: 2.8vh;
@@ -695,6 +1240,7 @@
             text-shadow: 0 0.22vh 0 #4d1500, 0 0.35vh 0.6vh rgba(0, 0, 0, 0.85);
             margin-top: -0.2vh;
         }
+
         #ui-free-spins-num {
             font-family: 'Arial Black', sans-serif;
             font-size: 4.6vh;
@@ -710,18 +1256,31 @@
                 0 0.55vh 1.0vh rgba(0, 0, 0, 0.9),
                 0 0 1.4vh rgba(255, 195, 0, 0.85);
         }
+
         #ui-free-spins-num.pop {
             animation: fgSpinsPop 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
+
         @keyframes fgSpinsPop {
-            0%   { transform: scale(1); }
-            45%  { transform: scale(1.32); filter: brightness(1.3); }
-            100% { transform: scale(1); filter: brightness(1); }
+            0% {
+                transform: scale(1);
+            }
+
+            45% {
+                transform: scale(1.32);
+                filter: brightness(1.3);
+            }
+
+            100% {
+                transform: scale(1);
+                filter: brightness(1);
+            }
         }
 
         #ui-message-bar {
             position: absolute;
-            bottom: calc(24.5% + 8px); /* ★ 往上移 15px（若您先前改過百分比，保留您原本的 % 數加上 15px 即可） */
+            bottom: calc(24.5% + 8px);
+            /* ★ 往上移 15px（若您先前改過百分比，保留您原本的 % 數加上 15px 即可） */
             left: 50%;
             transform: translateX(-50%);
             width: 78%;
@@ -732,33 +1291,192 @@
             z-index: 600;
             overflow: hidden;
         }
-        #msg-content { display: inline-block; white-space: nowrap; transition: transform 0.3s ease-out; padding: 0 10px; }
-        .style-win { font-family: 'Arial Black', sans-serif; font-size: 3.5vh; color: #FFFF00; text-shadow: 2px 2px 0px #FF4500, 0 0 10px #FF8C00; letter-spacing: 1px; }
-        .style-promo { font-family: 'Arial', sans-serif !important; font-weight: bold !important; font-size: 2.8vh !important; color: #ffe054 !important; text-shadow: 2px 2px 0px #000 !important; }
-        .style-blue { font-family: 'Arial Black', sans-serif !important; font-size: 3.2vh !important; color: #00FFFF !important; text-shadow: 0 0 10px #0000FF, 2px 2px 0px #000080 !important; letter-spacing: 1px; }
-        .style-error { font-family: 'Arial Black', sans-serif !important; font-size: 3.2vh !important; color: #ff4500 !important; text-shadow: 0 0 10px #ff0000, 2px 2px 0px #000 !important; letter-spacing: 2px; }
 
-        .anim-pop { animation: msgPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        @keyframes msgPop { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        #msg-content {
+            display: inline-block;
+            white-space: nowrap;
+            transition: transform 0.3s ease-out;
+            padding: 0 10px;
+        }
 
-        .anim-scroll { animation: scrollPass 10s linear forwards; }
-        @keyframes scrollPass { 0% { transform: translateX(100%); opacity: 0; } 15% { transform: translateX(0); opacity: 1; } 85% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-150%); opacity: 1; } }
+        .style-win {
+            font-family: 'Arial Black', sans-serif;
+            font-size: 3.5vh;
+            color: #FFFF00;
+            text-shadow: 2px 2px 0px #FF4500, 0 0 10px #FF8C00;
+            letter-spacing: 1px;
+        }
+
+        .style-promo {
+            font-family: 'Arial', sans-serif !important;
+            font-weight: bold !important;
+            font-size: 2.8vh !important;
+            color: #ffe054 !important;
+            text-shadow: 2px 2px 0px #000 !important;
+        }
+
+        .style-blue {
+            font-family: 'Arial Black', sans-serif !important;
+            font-size: 3.2vh !important;
+            color: #00FFFF !important;
+            text-shadow: 0 0 10px #0000FF, 2px 2px 0px #000080 !important;
+            letter-spacing: 1px;
+        }
+
+        .style-error {
+            font-family: 'Arial Black', sans-serif !important;
+            font-size: 3.2vh !important;
+            color: #ff4500 !important;
+            text-shadow: 0 0 10px #ff0000, 2px 2px 0px #000 !important;
+            letter-spacing: 2px;
+        }
+
+        .anim-pop {
+            animation: msgPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes msgPop {
+            0% {
+                transform: scale(0);
+                opacity: 0;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .anim-scroll {
+            animation: scrollPass 10s linear forwards;
+        }
+
+        @keyframes scrollPass {
+            0% {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            15% {
+                transform: translateX(0);
+                opacity: 1;
+            }
+
+            85% {
+                transform: translateX(0);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateX(-150%);
+                opacity: 1;
+            }
+        }
 
         /* --- 6. 按鈕群組 (完全鎖定原座標) --- */
-        .spin-trigger { position: absolute; bottom: 11.6%; left: 50%; transform: translateX(-50%); width: 18.8%; height: 11%; border-radius: 50%; cursor: pointer; z-index: 999; display: flex; justify-content: center; align-items: center; }
-        #spin-icon { width: 130%; height: 130%; object-fit: contain; animation: spinSlow 20s linear infinite; }
-        #spin-icon.fast { animation: spinFast 0.5s linear infinite !important; }
-        @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        @keyframes spinFast { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .spin-trigger {
+            position: absolute;
+            bottom: 11.6%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 18.8%;
+            height: 11%;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
 
-        .click-area { position: absolute; z-index: 1000; cursor: pointer; border-radius: 50%; width: 3.8vh; height: 3.8vh; }
-        #btn-minus { left: 33.5%; bottom: 8.8%; transform: translateX(-50%); }
-        #btn-plus { right: 33.4%; bottom: 8.8%; transform: translateX(50%); }
+        #spin-icon {
+            width: 130%;
+            height: 130%;
+            object-fit: contain;
+            animation: spinSlow 20s linear infinite;
+        }
 
-        #btn-auto { position: absolute; left: 50%; bottom: 7.5%; transform: translateX(-50%); width: 16%; height: 2.0%; border-radius: 50%; z-index: 1000; cursor: pointer; transition: all 0.3s; }
-        #btn-auto.active { background-color: rgba(255, 215, 0, 0.5); box-shadow: 0 0 15px #ffd700; border: 2px solid #ffd700; border-radius: 10px; }
-        #btn-turbo-toggle { position: absolute; right: 20.0%; bottom: 12.0%; width: 7%; height: 4%; border-radius: 50%; z-index: 2000; cursor: pointer; }
-        #btn-turbo-toggle.active { background-color: rgba(255, 215, 0, 0.5); box-shadow: 0 0 15px #ffd700; border: 2px solid #ffd700; }
+        #spin-icon.fast {
+            animation: spinFast 0.5s linear infinite !important;
+        }
+
+        @keyframes spinSlow {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes spinFast {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .click-area {
+            position: absolute;
+            z-index: 1000;
+            cursor: pointer;
+            border-radius: 50%;
+            width: 3.8vh;
+            height: 3.8vh;
+        }
+
+        #btn-minus {
+            left: 33.5%;
+            bottom: 8.8%;
+            transform: translateX(-50%);
+        }
+
+        #btn-plus {
+            right: 33.4%;
+            bottom: 8.8%;
+            transform: translateX(50%);
+        }
+
+        #btn-auto {
+            position: absolute;
+            left: 50%;
+            bottom: 7.5%;
+            transform: translateX(-50%);
+            width: 16%;
+            height: 2.0%;
+            border-radius: 50%;
+            z-index: 1000;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        #btn-auto.active {
+            background-color: rgba(255, 215, 0, 0.5);
+            box-shadow: 0 0 15px #ffd700;
+            border: 2px solid #ffd700;
+            border-radius: 10px;
+        }
+
+        #btn-turbo-toggle {
+            position: absolute;
+            right: 20.0%;
+            bottom: 12.0%;
+            width: 7%;
+            height: 4%;
+            border-radius: 50%;
+            z-index: 2000;
+            cursor: pointer;
+        }
+
+        #btn-turbo-toggle.active {
+            background-color: rgba(255, 215, 0, 0.5);
+            box-shadow: 0 0 15px #ffd700;
+            border: 2px solid #ffd700;
+        }
 
         /* --- 6.5 Free Game 宣告頁 (FG Intro Modal) --- */
         #fg-intro-modal {
@@ -782,10 +1500,12 @@
             background-position: center;
             background-repeat: no-repeat;
         }
+
         #fg-intro-modal.active {
             opacity: 1;
             pointer-events: auto;
         }
+
         /* 旋轉金光射線背景（範圍放大 30%：160% -> 208%） */
         .fg-intro-rays {
             position: absolute;
@@ -794,18 +1514,23 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: repeating-conic-gradient(
-                from 0deg,
-                rgba(255, 230, 110, 0.22) 0deg 10deg,
-                transparent 10deg 22deg
-            );
+            background: repeating-conic-gradient(from 0deg,
+                    rgba(255, 230, 110, 0.22) 0deg 10deg,
+                    transparent 10deg 22deg);
             animation: fgRaysSpin 16s linear infinite;
             pointer-events: none;
         }
+
         @keyframes fgRaysSpin {
-            from { transform: translate(-50%, -50%) rotate(0deg); }
-            to   { transform: translate(-50%, -50%) rotate(360deg); }
+            from {
+                transform: translate(-50%, -50%) rotate(0deg);
+            }
+
+            to {
+                transform: translate(-50%, -50%) rotate(360deg);
+            }
         }
+
         .fg-intro-inner {
             position: relative;
             z-index: 2;
@@ -817,9 +1542,11 @@
             transform: scale(0.75);
             transition: transform 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
+
         #fg-intro-modal.active .fg-intro-inner {
             transform: scale(1);
         }
+
         /* 標題：贏得免費旋轉（翡翠綠＋金白立體描邊） */
         .fg-intro-title {
             font-family: 'Microsoft JhengHei', 'PingFang TC', 'Arial Black', sans-serif;
@@ -836,6 +1563,7 @@
             margin-bottom: 3vh;
             white-space: nowrap;
         }
+
         /* 中央紅色菱形＋橫向牌匾 */
         .fg-intro-badge {
             position: relative;
@@ -846,6 +1574,7 @@
             justify-content: center;
             margin: 2vh 0 4.5vh 0;
         }
+
         /* 背後菱形 */
         .fg-intro-badge::before {
             content: '';
@@ -859,6 +1588,7 @@
             border-radius: 1.2vh;
             z-index: 0;
         }
+
         /* 橫向牌匾 */
         .fg-intro-badge::after {
             content: '';
@@ -871,6 +1601,7 @@
             box-shadow: 0 0.8vh 2vh rgba(0, 0, 0, 0.65), inset 0 0 1.5vh rgba(255, 220, 120, 0.35);
             z-index: 1;
         }
+
         /* 免費局數大數字 */
         #fg-intro-spins {
             position: relative;
@@ -887,10 +1618,17 @@
                 0 0 2.2vh rgba(255, 215, 0, 0.95);
             animation: fgNumPulse 1.2s ease-in-out infinite alternate;
         }
+
         @keyframes fgNumPulse {
-            0%   { transform: scale(1); }
-            100% { transform: scale(1.08); }
+            0% {
+                transform: scale(1);
+            }
+
+            100% {
+                transform: scale(1.08);
+            }
         }
+
         /* 特色說明文字 */
         .fg-intro-desc {
             font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
@@ -906,6 +1644,7 @@
                 0 0.35vh 0.8vh rgba(0, 0, 0, 0.9);
             margin-bottom: 4.5vh;
         }
+
         /* 底部圓形開始＋倒數按鈕 */
         #btn-fg-intro-start {
             position: relative;
@@ -922,9 +1661,11 @@
             box-shadow: 0 0 2.2vh rgba(255, 200, 40, 0.9), inset 0 0 1.2vh rgba(255, 240, 160, 0.6);
             transition: transform 0.12s ease;
         }
+
         #btn-fg-intro-start:active {
             transform: scale(0.92);
         }
+
         .fg-start-label {
             font-family: 'Microsoft JhengHei', 'Arial Black', sans-serif;
             font-size: 2.6vh;
@@ -933,6 +1674,7 @@
             text-shadow: 0 0.2vh 0.4vh #000;
             line-height: 1.1;
         }
+
         #fg-intro-countdown {
             font-family: 'Arial Black', sans-serif;
             font-size: 1.8vh;
@@ -960,13 +1702,18 @@
             background-position: center;
             background-repeat: no-repeat;
         }
-        #fg-end-modal.active + #fg-end-bg { opacity: 1; }
+
+        #fg-end-modal.active+#fg-end-bg {
+            opacity: 1;
+        }
 
         /* 結算頁文字與數字層（z-index: 2950，高於金幣 2760 與彩帶 2900，確保文字與數字永遠在最前面） */
         #fg-end-modal {
             position: absolute;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
             z-index: 2950;
             display: flex;
             justify-content: center;
@@ -977,7 +1724,12 @@
             transition: opacity 0.45s ease-in-out;
             background: transparent;
         }
-        #fg-end-modal.active { opacity: 1; pointer-events: auto; }
+
+        #fg-end-modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
         #fg-end-modal .content-wrapper {
             position: relative;
             z-index: 2;
@@ -986,9 +1738,11 @@
             transform: scale(0.75) translateY(-4%);
             transition: transform 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
+
         #fg-end-modal.active .content-wrapper {
             transform: scale(1) translateY(-4%);
         }
+
         /* 結算標題：共贏得（與宣告頁同風格翡翠綠＋金白立體描邊） */
         .fg-end-title-text {
             font-family: 'Microsoft JhengHei', 'PingFang TC', 'Arial Black', sans-serif;
@@ -1005,7 +1759,14 @@
             margin-bottom: 1.8vh;
             white-space: nowrap;
         }
-        #fg-end-modal .win-title { display: none; width: 80%; margin: 0 auto; filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.8)); }
+
+        #fg-end-modal .win-title {
+            display: none;
+            width: 80%;
+            margin: 0 auto;
+            filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.8));
+        }
+
         #fg-end-score {
             font-family: 'Arial Black', sans-serif;
             font-size: min(12vw, 7.6vh);
@@ -1020,66 +1781,413 @@
             letter-spacing: 0.1vh;
             white-space: nowrap;
         }
-        @keyframes popIn { 0% { transform: scale(0) translateY(-10%); } 100% { transform: scale(1) translateY(-10%); } }
 
-        #menu-modal { position: absolute; bottom: -100%; left: 0; width: 100%; z-index: 2400; transition: bottom 0.3s; }
-        #menu-modal.active { bottom: 0; }
-        #menu-bg { width: 100%; display: block; }
-        .menu-click-area { position: absolute; cursor: pointer; }
-        #btn-menu-info { left: 14%; top: 23%; width: 13%; height: 9%; }
-        #btn-menu-setting { left: 33%; top: 23%; width: 13%; height: 9%; }
-        #btn-menu-home { left: 52%; top: 23%; width: 13%; height: 9%; }
-        #btn-menu-close-bottom { left: 38.5%; bottom: 1%; width: 23%; height: 5%; }
+        @keyframes popIn {
+            0% {
+                transform: scale(0) translateY(-10%);
+            }
 
-        #info-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85); z-index: 2600; display: none; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; }
-        #info-modal.active { display: flex; opacity: 1; }
-        .info-content { background: linear-gradient(180deg, #0b4f32 0%, #052618 100%); width: 90%; height: 80%; border-radius: 20px; border: 2px solid #ffd700; padding: 20px; overflow-y: auto; text-align: center; color: #fff; box-shadow: 0 0 20px rgba(255, 215, 0, 0.4); padding-right: 15px; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
-        .info-content::-webkit-scrollbar { width: 12px; }
-        .info-content::-webkit-scrollbar-track { background: transparent; margin-block: 10px; }
-        .info-content::-webkit-scrollbar-thumb { background-color: rgba(255, 215, 0, 0.6); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
-        .info-title { font-size: 3vh; color: #ffd700; margin-bottom: 2vh; font-weight: bold; text-shadow: 0 0 5px #000; }
-        .paytable-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 20px; }
-        .paytable-item { background: rgba(0, 35, 20, 0.7); border: 1px solid #d4af37; border-radius: 10px; padding: 5px; display: flex; align-items: center; justify-content: space-between; height: 14vh; box-shadow: inset 0 0 10px rgba(255, 215, 0, 0.15); }
-        .paytable-item img { width: auto; height: 85%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5)); }
-        .paytable-info { width: 62%; display: flex; flex-direction: column; justify-content: center; padding-right: 5px; }
-        .paytable-row { display: flex; justify-content: space-between; width: 100%; font-family: 'Arial Black', sans-serif; font-size: 2.1vh; margin-bottom: 3px; white-space: nowrap; }
-        .paytable-mul { color: #fff; font-weight: bold; }
-        .paytable-val { color: #ffd700; text-align: right; text-shadow: 1px 1px 0 #000; }
-
-        .special-rule-block { grid-column: 1 / -1; background: linear-gradient(90deg, #093d27 0%, #041f13 100%); border: 2px solid #ffd700; border-radius: 12px; display: flex; align-items: center; padding: 8px 12px; margin-top: 5px; box-shadow: 0 4px 8px rgba(0,0,0,0.5); min-height: 14vh; }
-        .special-fixed-height { height: 14vh; }
-        .special-img { width: 20%; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-right: 4%; border-right: 1px solid rgba(255,255,255,0.2); padding-right: 2%; height: 100%; }
-        .special-img img { width: auto; height: 85%; object-fit: contain; }
-        .special-text { width: 76%; display: flex; flex-direction: column; justify-content: center; text-align: left; }
-        .rule-title { font-family: 'Arial Black', sans-serif; font-size: 2.0vh; margin-bottom: 4px; text-shadow: 2px 2px 0 #000; letter-spacing: 0.5px; }
-        .desc-row { display: flex; justify-content: space-between; align-items: center; font-size: 1.5vh; font-weight: bold; color: #ddd; border-bottom: 1px dashed rgba(255,255,255,0.15); padding: 3px 0; }
-        .desc-row:last-child { border-bottom: none; }
-        .c-yellow { color: #ffd700; } .c-cyan { color: #00ffff; } .c-red { color: #ff4500; text-shadow: 0 0 2px #ff0000; } .c-white { color: #ffffff; } .c-gray { color: #aaaaaa; font-size: 1.3vh; }
-
-        .close-btn { margin-top: 20px; background-color: #00bfff; padding: 10px 30px; border-radius: 50px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 0 #008080; }
-
-        #setting-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); z-index: 2600; display: none; align-items: center; justify-content: center; }
-        #setting-modal.active { display: flex; }
-        .setting-box { width: 80%; background: #0b4f32; border-radius: 15px; border: 3px solid #ffd700; padding: 20px; text-align: center; }
-        .toggle-switch { position: relative; display: inline-block; width: 60px; height: 34px; margin: 20px; }
-        .toggle-switch input { opacity: 0; width: 0; height: 0; }
-        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
-        .slider:before { position: absolute; content: ""; height: 26px; width: 26px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
-        input:checked + .slider { background-color: #ffd700; }
-        input:checked + .slider:before { transform: translateX(26px); }
-
-        #buy-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.7); z-index: 2800; display: none; align-items: center; justify-content: center; }
-        #buy-modal.active { display: flex; }
-        .buy-box { width: 75%; background: linear-gradient(180deg, #0b4f32 0%, #041f13 100%); border-radius: 15px; border: 2px solid #ffd700; padding: 25px 20px; text-align: center; }
-
-        .vfx-breathing { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2800; mix-blend-mode: screen; opacity: 0; transition: opacity 0.5s; }
-        .vfx-breathing.active { animation: goldAlert 0.8s infinite alternate; opacity: 1; }
-        @keyframes goldAlert {
-            0% { box-shadow: inset 0 0 30px 10px rgba(255, 200, 0, 0.2); }
-            100% { box-shadow: inset 0 0 100px 50px rgba(255, 215, 0, 0.8); }
+            100% {
+                transform: scale(1) translateY(-10%);
+            }
         }
 
-        #fg-mask, #fg-end-modal, #info-modal, #setting-modal, #buy-modal {
+        #menu-modal {
+            position: absolute;
+            bottom: -100%;
+            left: 0;
+            width: 100%;
+            z-index: 2400;
+            transition: bottom 0.3s;
+        }
+
+        #menu-modal.active {
+            bottom: 0;
+        }
+
+        #menu-bg {
+            width: 100%;
+            display: block;
+        }
+
+        .menu-click-area {
+            position: absolute;
+            cursor: pointer;
+        }
+
+        #btn-menu-info {
+            left: 14%;
+            top: 23%;
+            width: 13%;
+            height: 9%;
+        }
+
+        #btn-menu-setting {
+            left: 33%;
+            top: 23%;
+            width: 13%;
+            height: 9%;
+        }
+
+        #btn-menu-home {
+            left: 52%;
+            top: 23%;
+            width: 13%;
+            height: 9%;
+        }
+
+        #btn-menu-close-bottom {
+            left: 38.5%;
+            bottom: 1%;
+            width: 23%;
+            height: 5%;
+        }
+
+        #info-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            z-index: 2600;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        #info-modal.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .info-content {
+            background: linear-gradient(180deg, #0b4f32 0%, #052618 100%);
+            width: 90%;
+            height: 80%;
+            border-radius: 20px;
+            border: 2px solid #ffd700;
+            padding: 20px;
+            overflow-y: auto;
+            text-align: center;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+            padding-right: 15px;
+            touch-action: pan-y;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .info-content::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        .info-content::-webkit-scrollbar-track {
+            background: transparent;
+            margin-block: 10px;
+        }
+
+        .info-content::-webkit-scrollbar-thumb {
+            background-color: rgba(255, 215, 0, 0.6);
+            border-radius: 10px;
+            border: 3px solid transparent;
+            background-clip: content-box;
+        }
+
+        .info-title {
+            font-size: 3vh;
+            color: #ffd700;
+            margin-bottom: 2vh;
+            font-weight: bold;
+            text-shadow: 0 0 5px #000;
+        }
+
+        .paytable-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .paytable-item {
+            background: rgba(0, 35, 20, 0.7);
+            border: 1px solid #d4af37;
+            border-radius: 10px;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 14vh;
+            box-shadow: inset 0 0 10px rgba(255, 215, 0, 0.15);
+        }
+
+        .paytable-item img {
+            width: auto;
+            height: 85%;
+            object-fit: contain;
+            filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+        }
+
+        .paytable-info {
+            width: 62%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding-right: 5px;
+        }
+
+        .paytable-row {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            font-family: 'Arial Black', sans-serif;
+            font-size: 2.1vh;
+            margin-bottom: 3px;
+            white-space: nowrap;
+        }
+
+        .paytable-mul {
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .paytable-val {
+            color: #ffd700;
+            text-align: right;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        .special-rule-block {
+            grid-column: 1 / -1;
+            background: linear-gradient(90deg, #093d27 0%, #041f13 100%);
+            border: 2px solid #ffd700;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            margin-top: 5px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+            min-height: 14vh;
+        }
+
+        .special-fixed-height {
+            height: 14vh;
+        }
+
+        .special-img {
+            width: 20%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-right: 4%;
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+            padding-right: 2%;
+            height: 100%;
+        }
+
+        .special-img img {
+            width: auto;
+            height: 85%;
+            object-fit: contain;
+        }
+
+        .special-text {
+            width: 76%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: left;
+        }
+
+        .rule-title {
+            font-family: 'Arial Black', sans-serif;
+            font-size: 2.0vh;
+            margin-bottom: 4px;
+            text-shadow: 2px 2px 0 #000;
+            letter-spacing: 0.5px;
+        }
+
+        .desc-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.5vh;
+            font-weight: bold;
+            color: #ddd;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
+            padding: 3px 0;
+        }
+
+        .desc-row:last-child {
+            border-bottom: none;
+        }
+
+        .c-yellow {
+            color: #ffd700;
+        }
+
+        .c-cyan {
+            color: #00ffff;
+        }
+
+        .c-red {
+            color: #ff4500;
+            text-shadow: 0 0 2px #ff0000;
+        }
+
+        .c-white {
+            color: #ffffff;
+        }
+
+        .c-gray {
+            color: #aaaaaa;
+            font-size: 1.3vh;
+        }
+
+        .close-btn {
+            margin-top: 20px;
+            background-color: #00bfff;
+            padding: 10px 30px;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #008080;
+        }
+
+        #setting-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            z-index: 2600;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #setting-modal.active {
+            display: flex;
+        }
+
+        .setting-box {
+            width: 80%;
+            background: #0b4f32;
+            border-radius: 15px;
+            border: 3px solid #ffd700;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+            margin: 20px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: #ffd700;
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(26px);
+        }
+
+        #buy-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 2800;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #buy-modal.active {
+            display: flex;
+        }
+
+        .buy-box {
+            width: 75%;
+            background: linear-gradient(180deg, #0b4f32 0%, #041f13 100%);
+            border-radius: 15px;
+            border: 2px solid #ffd700;
+            padding: 25px 20px;
+            text-align: center;
+        }
+
+        .vfx-breathing {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2800;
+            mix-blend-mode: screen;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .vfx-breathing.active {
+            animation: goldAlert 0.8s infinite alternate;
+            opacity: 1;
+        }
+
+        @keyframes goldAlert {
+            0% {
+                box-shadow: inset 0 0 30px 10px rgba(255, 200, 0, 0.2);
+            }
+
+            100% {
+                box-shadow: inset 0 0 100px 50px rgba(255, 215, 0, 0.8);
+            }
+        }
+
+        #fg-mask,
+        #fg-end-modal,
+        #info-modal,
+        #setting-modal,
+        #buy-modal {
             top: -1px !important;
             left: -1px !important;
             width: calc(100% + 2px) !important;
@@ -1087,13 +2195,16 @@
         }
     </style>
 </head>
+
 <body>
 
     <div id="loading-layer">
         <div class="loading-container">
             <img src="loading.jpg" class="loading-visual" onerror="this.style.display='none'">
             <div id="loading-promo-text"></div>
-            <div class="loading-bottom-ui"><div id="btn-start-game" style="display:block;">★ 點擊開始遊戲 ★</div></div>
+            <div class="loading-bottom-ui">
+                <div id="btn-start-game" style="display:block;">★ 點擊開始遊戲 ★</div>
+            </div>
         </div>
     </div>
 
@@ -1127,7 +2238,9 @@
         <div id="ui-credit" class="value-text">100,000.00</div>
         <div id="ui-win" class="value-text">0.00</div>
         <div id="ui-bet" class="value-text">100.00</div>
-        <div id="ui-message-bar"><div id="msg-content"></div></div>
+        <div id="ui-message-bar">
+            <div id="msg-content"></div>
+        </div>
         <div id="ui-multiplier" class="value-text">x1</div>
         <div id="ui-free-spins">
             <div class="fg-spins-label">剩餘免費<br>旋轉次數</div>
@@ -1197,7 +2310,8 @@
         <div id="buy-modal">
             <div class="buy-box">
                 <div class="info-title" style="color: #ffd700;">購買特色遊戲</div>
-                <div style="color: #fff; margin: 20px 0; font-size: 2vh;">確定要花費 <span id="buy-price-text" style="color: #00ffff;">0</span> 購買嗎？</div>
+                <div style="color: #fff; margin: 20px 0; font-size: 2vh;">確定要花費 <span id="buy-price-text"
+                        style="color: #00ffff;">0</span> 購買嗎？</div>
                 <div style="display: flex; justify-content: space-around;">
                     <div class="close-btn" id="btn-buy-cancel" style="background-color: #555;">取消</div>
                     <div class="close-btn" id="btn-buy-confirm" style="background-color: #ff4500;">確定購買</div>
@@ -1262,38 +2376,38 @@
 
             // 1) s1 ~ s9 牌面中獎語音（依實機男女雙聲線分工：男聲＝發財/紅中/白板/八萬/二筒；女聲＝五筒/五條/二條/一筒）
             symbols: {
-                1: { file: 'v_sym_1.mp3', text: '發財',       gender: 'male' },
-                2: { file: 'v_sym_2.mp3', text: '紅中',       gender: 'male' },
-                3: { file: 'v_sym_3.mp3', text: '白板',       gender: 'male' },
-                4: { file: 'v_sym_4.mp3', text: '八萬',       gender: 'male' },
+                1: { file: 'v_sym_1.mp3', text: '發財', gender: 'male' },
+                2: { file: 'v_sym_2.mp3', text: '紅中', gender: 'male' },
+                3: { file: 'v_sym_3.mp3', text: '白板', gender: 'male' },
+                4: { file: 'v_sym_4.mp3', text: '八萬', gender: 'male' },
                 5: { file: 'v_sym_5.mp3', text: '中間一點紅', gender: 'female' },
-                6: { file: 'v_sym_6.mp3', text: '五條',       gender: 'female' },
-                7: { file: 'v_sym_7.mp3', text: '二筒',       gender: 'male' },
-                8: { file: 'v_sym_8.mp3', text: '二條',       gender: 'female' },
-                9: { file: 'v_sym_9.mp3', text: '一筒',       gender: 'female' }
+                6: { file: 'v_sym_6.mp3', text: '五條', gender: 'female' },
+                7: { file: 'v_sym_7.mp3', text: '二筒', gender: 'male' },
+                8: { file: 'v_sym_8.mp3', text: '二條', gender: 'female' },
+                9: { file: 'v_sym_9.mp3', text: '一筒', gender: 'female' }
             },
 
             // 2) 連消倍數語音（一般 x2/x3/x5；免費遊戲 x2/x4/x6/x10）
             multipliers: {
-                2:  { file: 'v_mul_2.mp3',  text: '兩倍' },
-                3:  { file: 'v_mul_3.mp3',  text: '三倍' },
-                4:  { file: 'v_mul_4.mp3',  text: '四倍' },
-                5:  { file: 'v_mul_5.mp3',  text: '五倍' },
-                6:  { file: 'v_mul_6.mp3',  text: '六倍' },
+                2: { file: 'v_mul_2.mp3', text: '兩倍' },
+                3: { file: 'v_mul_3.mp3', text: '三倍' },
+                4: { file: 'v_mul_4.mp3', text: '四倍' },
+                5: { file: 'v_mul_5.mp3', text: '五倍' },
+                6: { file: 'v_mul_6.mp3', text: '六倍' },
                 10: { file: 'v_mul_10.mp3', text: '十倍' }
             },
 
             // 3) 特殊事件語音（對應胡／聽牌／免費遊戲／大獎階級／結算）
             events: {
-                hu:          { file: 'v_hu.mp3',           text: '胡' },
-                tingpai:     { file: 'v_tingpai.mp3',      text: '聽牌' },
-                fgTrigger:   { file: 'v_fg_trigger.mp3',   text: '免費旋轉' },
+                hu: { file: 'v_hu.mp3', text: '胡' },
+                tingpai: { file: 'v_tingpai.mp3', text: '聽牌' },
+                fgTrigger: { file: 'v_fg_trigger.mp3', text: '免費旋轉' },
                 fgRetrigger: { file: 'v_fg_retrigger.mp3', text: '再加免費旋轉' },
-                bigWin:      { file: 'v_bigwin.mp3',       text: '大贏' },
-                megaWin:     { file: 'v_megawin.mp3',      text: '巨獎' },
-                superWin:    { file: 'v_superwin.mp3',     text: '超級巨獎' },
-                maxWin:      { file: 'v_maxwin.mp3',       text: '最高大獎' },
-                totalWin:    { file: 'v_totalwin.mp3',     text: '總共贏得' }
+                bigWin: { file: 'v_bigwin.mp3', text: '大贏' },
+                megaWin: { file: 'v_megawin.mp3', text: '巨獎' },
+                superWin: { file: 'v_superwin.mp3', text: '超級巨獎' },
+                maxWin: { file: 'v_maxwin.mp3', text: '最高大獎' },
+                totalWin: { file: 'v_totalwin.mp3', text: '總共贏得' }
             },
 
             // 4) 額外補強音效（金色牌轉百搭等）
@@ -1383,7 +2497,7 @@
                         this.scatterGainNode.gain.value = VoiceConfig.scatterBoost || 4.2;
                     }
                     if (this.audioCtx.state === 'suspended') {
-                        this.audioCtx.resume().catch(() => {});
+                        this.audioCtx.resume().catch(() => { });
                     }
                     return true;
                 } catch (e) {
@@ -1561,9 +2675,9 @@
                 audio.preservesPitch = false;
                 audio.playbackRate = isTrigger ? 1.12 : (1.0 + step * 0.06);
                 this.wireBoost(audio, this.scatterGainNode);
-                try { audio.currentTime = 0; } catch (e) {}
+                try { audio.currentTime = 0; } catch (e) { }
                 const p = audio.play();
-                if (p && typeof p.catch === 'function') p.catch(() => {});
+                if (p && typeof p.catch === 'function') p.catch(() => { });
             },
 
             duckBGM(isDucking) {
@@ -1621,13 +2735,13 @@
                 this.isMultiplierSpeaking = false;
                 this.pendingAfterMultiplier = null;
                 this.activeAudios.forEach(a => {
-                    try { a.pause(); a.currentTime = 0; } catch (e) {}
+                    try { a.pause(); a.currentTime = 0; } catch (e) { }
                 });
                 this.activeAudios = [];
                 if (this.scatterDuckTimer) { clearTimeout(this.scatterDuckTimer); this.scatterDuckTimer = null; }
                 this.duckBGM(false);
                 if (VoiceConfig.useTTSPreview && 'speechSynthesis' in window) {
-                    try { window.speechSynthesis.cancel(); } catch (e) {}
+                    try { window.speechSynthesis.cancel(); } catch (e) { }
                 }
             },
 
@@ -1636,11 +2750,11 @@
                 ['sfx_bigwin_1', 'sfx_win_1', 'sfx_win_free_1', 'sfx_youWin_1', 'sfx_fg_intro_1', 'sfx_fg_end_1'].forEach(id => {
                     const el = document.getElementById(id);
                     if (el) {
-                        try { el.pause(); el.currentTime = 0; } catch (e) {}
+                        try { el.pause(); el.currentTime = 0; } catch (e) { }
                     }
                 });
                 if (this.activeStinger) {
-                    try { this.activeStinger.pause(); this.activeStinger.currentTime = 0; } catch (e) {}
+                    try { this.activeStinger.pause(); this.activeStinger.currentTime = 0; } catch (e) { }
                     this.activeStinger = null;
                 }
             },
@@ -1657,8 +2771,8 @@
                     el.volume = Math.min(1.0, Math.max(0, volume));
                     this.activeStinger = el;
                     const p = el.play();
-                    if (p && typeof p.catch === 'function') p.catch(() => {});
-                } catch (e) {}
+                    if (p && typeof p.catch === 'function') p.catch(() => { });
+                } catch (e) { }
             },
 
             /* ★ 收掉過場音樂（支援短淡出，避免切回 BGM 時生硬斷音） */
@@ -1667,7 +2781,7 @@
                 this.activeStinger = null;
                 if (!el) return;
                 if (!fadeMs || fadeMs <= 0 || el.paused) {
-                    try { el.pause(); el.currentTime = 0; } catch (e) {}
+                    try { el.pause(); el.currentTime = 0; } catch (e) { }
                     return;
                 }
                 const startVol = el.volume;
@@ -1678,9 +2792,9 @@
                     cur++;
                     if (cur >= steps) {
                         clearInterval(fadeTimer);
-                        try { el.pause(); el.currentTime = 0; el.volume = startVol; } catch (e) {}
+                        try { el.pause(); el.currentTime = 0; el.volume = startVol; } catch (e) { }
                     } else {
-                        try { el.volume = Math.max(0, startVol * (1 - cur / steps)); } catch (e) {}
+                        try { el.volume = Math.max(0, startVol * (1 - cur / steps)); } catch (e) { }
                     }
                 }, stepMs);
             },
@@ -1723,7 +2837,7 @@
                         while (this.activeAudios.length >= maxVoices) {
                             const oldest = this.activeAudios.shift();
                             if (oldest) {
-                                try { oldest.pause(); oldest.currentTime = 0; } catch (e) {}
+                                try { oldest.pause(); oldest.currentTime = 0; } catch (e) { }
                             }
                         }
                     }
@@ -1734,7 +2848,7 @@
                         audio.volume = Math.min(1.0, VoiceConfig.voiceVolume || 1.0);
                         this.wireBoost(audio);
                         this.duckBGM(true);
-                        try { audio.currentTime = 0; } catch (e) {}
+                        try { audio.currentTime = 0; } catch (e) { }
                         if (!this.activeAudios.includes(audio)) {
                             this.activeAudios.push(audio);
                         }
@@ -1874,7 +2988,7 @@
                 if (VoiceConfig.useVoiceFiles && file) {
                     const audio = this.getAudio(file);
                     audio.volume = VoiceConfig.extraSfxVolume;
-                    try { audio.currentTime = 0; } catch (e) {}
+                    try { audio.currentTime = 0; } catch (e) { }
                     const p = audio.play();
                     if (p && typeof p.catch === 'function') {
                         p.catch(() => {
@@ -1890,14 +3004,14 @@
         const View = {
             currentCascadeStep: 0,
 
-            init: function() {
+            init: function () {
                 this.grid = document.getElementById('grid');
                 this.initGridDOM();
                 this.generatePaytable();
                 this.updateMultiplierBar(0, false);
             },
 
-            initGridDOM: function() {
+            initGridDOM: function () {
                 this.grid.innerHTML = '';
                 const { cols, rowsPerCol } = GameConfig.mechanics;
                 for (let c = 0; c < cols; c++) {
@@ -1929,7 +3043,7 @@
                 this.grid.appendChild(winOverlay);
             },
 
-            getWinOverlay: function() {
+            getWinOverlay: function () {
                 let layer = document.getElementById('win-overlay');
                 if (!layer && this.grid) {
                     layer = document.createElement('div');
@@ -1939,7 +3053,7 @@
                 return layer;
             },
 
-            getScatterOverlays: function() {
+            getScatterOverlays: function () {
                 let auraLayer = document.getElementById('scatter-aura-overlay');
                 let tileLayer = document.getElementById('scatter-tile-overlay');
                 if (!auraLayer && this.grid) {
@@ -1955,7 +3069,7 @@
                 return { auraLayer, tileLayer };
             },
 
-            clearScatterOverlays: function(removeDim = false) {
+            clearScatterOverlays: function (removeDim = false) {
                 const { auraLayer, tileLayer } = this.getScatterOverlays();
                 if (auraLayer) auraLayer.innerHTML = '';
                 if (tileLayer) tileLayer.innerHTML = '';
@@ -1969,7 +3083,7 @@
             },
 
             /* 將指定範圍內的「胡」複製到置頂雙層（光輪層 840 < 牌面層 860），原 DOM 隱藏保留以免破壞軸結構 */
-            liftScattersUpToCol: function(upToCol, options = {}) {
+            liftScattersUpToCol: function (upToCol, options = {}) {
                 const { cols } = GameConfig.mechanics;
                 const { auraLayer, tileLayer } = this.getScatterOverlays();
                 if (!auraLayer || !tileLayer || !this.grid) return [];
@@ -2053,7 +3167,7 @@
                 return createdTileMirrors;
             },
 
-            createSymbol: function(cell) {
+            createSymbol: function (cell) {
                 let id = (typeof cell === 'object') ? cell.id : cell;
                 let isGold = (typeof cell === 'object') ? !!cell.isGold : false;
                 let div = document.createElement('div');
@@ -2078,7 +3192,7 @@
                 return div;
             },
 
-            updateMultiplierBar: function(step, isFreeGame) {
+            updateMultiplierBar: function (step, isFreeGame) {
                 const list = isFreeGame
                     ? GameConfig.mechanics.freeMultipliers
                     : GameConfig.mechanics.baseMultipliers;
@@ -2091,7 +3205,7 @@
                 });
             },
 
-            updateFreeSpinsUI: function(left) {
+            updateFreeSpinsUI: function (left) {
                 const numEl = document.getElementById('ui-free-spins-num');
                 if (!numEl) return;
                 const val = Math.max(0, Number(left) || 0);
@@ -2103,7 +3217,7 @@
                 }
             },
 
-            generatePaytable: function() {
+            generatePaytable: function () {
                 const container = document.getElementById('paytable-container');
                 container.innerHTML = '';
 
@@ -2141,8 +3255,8 @@
                     </div></div>`;
             },
 
-            wait: function(ms) { return new Promise(resolve => setTimeout(resolve, ms)); },
-            getSymbolEl: function(c, r) { return document.getElementById(`col-${c}`).querySelector(`div[data-row="${r}"]`); }
+            wait: function (ms) { return new Promise(resolve => setTimeout(resolve, ms)); },
+            getSymbolEl: function (c, r) { return document.getElementById(`col-${c}`).querySelector(`div[data-row="${r}"]`); }
         };
 
         /* --- 單格精準爆閃＋噴金幣＋金粉粒子引擎 --- */
@@ -2514,7 +3628,7 @@
                     if (AudioCtx) this.ctx = new AudioCtx();
                 }
                 if (this.ctx && this.ctx.state === 'suspended') {
-                    this.ctx.resume().catch(() => {});
+                    this.ctx.resume().catch(() => { });
                 }
                 return this.ctx;
             },
@@ -2523,8 +3637,8 @@
                 this.timers.forEach(t => clearTimeout(t));
                 this.timers = [];
                 this.nodes.forEach(n => {
-                    try { n.stop && n.stop(); } catch (e) {}
-                    try { n.disconnect && n.disconnect(); } catch (e) {}
+                    try { n.stop && n.stop(); } catch (e) { }
+                    try { n.disconnect && n.disconnect(); } catch (e) { }
                 });
                 this.nodes = [];
             },
@@ -2657,7 +3771,7 @@
             if (typeof toEl.play === 'function') {
                 toEl.currentTime = 0;
                 let playPromise = toEl.play();
-                if (playPromise !== undefined) playPromise.catch(() => {});
+                if (playPromise !== undefined) playPromise.catch(() => { });
             }
             toEl.style.opacity = '1';
             fromEl.style.opacity = '0';
@@ -3210,7 +4324,7 @@
                 if (introModal) introModal.classList.add('active');
                 // ★ 進入宣告頁：先暫停主遊戲 BGM，改播專屬宣告音樂 sfx_fg_intro.mp3
                 const bgmMainIntro = document.getElementById('bgm_main');
-                if (bgmMainIntro) { try { bgmMainIntro.pause(); } catch (e) {} }
+                if (bgmMainIntro) { try { bgmMainIntro.pause(); } catch (e) { } }
                 VoiceMgr.playStinger('sfx_fg_intro_1', 0.85);
                 if (window.CoinManager) window.CoinManager.fire(40, 0.5);
 
@@ -3270,7 +4384,7 @@
 
                 // ★ 進入結算頁：先暫停免費遊戲 BGM，有贏分時播放專屬報獎音樂 sfx_fg_end.mp3
                 const bgmFreeEnd = document.getElementById('bgm_free');
-                if (bgmFreeEnd) { try { bgmFreeEnd.pause(); } catch (e) {} }
+                if (bgmFreeEnd) { try { bgmFreeEnd.pause(); } catch (e) { } }
 
                 if (totalWin > 0) {
                     VoiceMgr.playStinger('sfx_fg_end_1', 0.88);
@@ -3363,7 +4477,7 @@
             // ★ 攔截 'scatter' 音效，改走 Web Audio API 獨立增益放大（解決銅鑼聲偏小問題）
             if (window.AudioMgr && window.AudioMgr.playSFX) {
                 const originalPlaySFX = window.AudioMgr.playSFX;
-                window.AudioMgr.playSFX = function(sfxName) {
+                window.AudioMgr.playSFX = function (sfxName) {
                     if (sfxName === 'scatter') {
                         VoiceMgr.playBoostedScatter();
                         return;
@@ -3373,13 +4487,28 @@
             }
 
             // 音效互斥鎖 (沿用原架構)
+            const bgmMain = document.getElementById('bgm_main');
+            const bgmFree = document.getElementById('bgm_free');
+            let currentBgmTrack = 'main';
+
+            const enforceSingleBGM = () => {
+                if (currentBgmTrack === 'main') {
+                    if (bgmFree) { bgmFree.muted = true; bgmFree.pause(); bgmFree.currentTime = 0; }
+                    if (bgmMain) { bgmMain.muted = false; }
+                } else if (currentBgmTrack === 'free') {
+                    if (bgmMain) { bgmMain.muted = true; bgmMain.pause(); bgmMain.currentTime = 0; }
+                    if (bgmFree) { bgmFree.muted = false; }
+                }
+            };
+            // 只要非當前軌道的 BGM 在 iOS 上偷偷啟動，立刻強制靜音並暫停
+            if (bgmMain) bgmMain.addEventListener('play', () => { if (currentBgmTrack !== 'main') enforceSingleBGM(); });
+            if (bgmFree) bgmFree.addEventListener('play', () => { if (currentBgmTrack !== 'free') enforceSingleBGM(); });
+
             if (window.AudioMgr && window.AudioMgr.playBGM) {
                 const originalPlayBGM = window.AudioMgr.playBGM;
-                window.AudioMgr.playBGM = function(trackName) {
-                    const bgmMain = document.getElementById('bgm_main');
-                    const bgmFree = document.getElementById('bgm_free');
-                    if (trackName === 'main' && bgmFree) { bgmFree.pause(); bgmFree.currentTime = 0; }
-                    else if (trackName === 'free' && bgmMain) { bgmMain.pause(); bgmMain.currentTime = 0; }
+                window.AudioMgr.playBGM = function (trackName) {
+                    currentBgmTrack = trackName;
+                    enforceSingleBGM();
                     originalPlayBGM.call(window.AudioMgr, trackName);
                     const bgmVol = VoiceConfig.bgmNormalVolume ?? 0.45;
                     if (bgmMain) bgmMain.volume = bgmVol;
@@ -3389,4 +4518,5 @@
         });
     </script>
 </body>
+
 </html>
